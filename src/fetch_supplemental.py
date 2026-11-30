@@ -140,24 +140,6 @@ def _numeric(values: pd.Series, *, percent: bool = False) -> pd.Series:
     return pd.to_numeric(text, errors="coerce")
 
 
-def _market_cap_vnd(values: pd.Series) -> pd.Series:
-    text = values.astype("string").str.strip().str.replace(",", "", regex=False)
-    trillion = text.str.contains("t", case=False, na=False)
-    number = pd.to_numeric(
-        text.str.replace(r"[^0-9.\\-]", "", regex=True), errors="coerce"
-    )
-    return number * np.where(trillion, 1_000_000_000_000.0, 1.0)
-
-
-def _multiple(values: pd.Series) -> pd.Series:
-    text = (
-        values.astype("string")
-        .str.strip()
-        .str.replace("x", "", case=False, regex=False)
-    )
-    return pd.to_numeric(text, errors="coerce")
-
-
 def _quarter_end(year: pd.Series, quarter: pd.Series) -> pd.Series:
     year_number = pd.to_numeric(year, errors="coerce")
     quarter_number = pd.to_numeric(quarter, errors="coerce")
@@ -217,7 +199,6 @@ def trim_source_exports(raw_dir: Path, end: str) -> dict[str, int]:
         "usd_vnd_source.csv": ("Ngày", "%d/%m/%Y"),
         "gold_xauusd_source.csv": ("Ngày", "%d/%m/%Y"),
         "vietnam_cpi_source.csv": ("Ngày Phát Hành", "%m/%d/%Y"),
-        "ict_industry_source.csv": ("Date", "%d-%m-%Y"),
     }
     removed = {}
     cutoff = pd.Timestamp(end)
@@ -253,7 +234,6 @@ def normalize_source_snapshots(
         "gold_xauusd_source.csv": "gold_xauusd_daily.csv",
         "vietnam_cpi_source.csv": "vietnam_cpi.csv",
         "vietnam_gdp_source.csv": "vietnam_gdp.csv",
-        "ict_industry_source.csv": "ict_industry.csv",
         "fpt_income_statement_source.csv": "fpt_fundamentals_quarterly.csv",
     }
     missing_files = [name for name in specs if not (raw_dir / name).is_file()]
@@ -298,16 +278,6 @@ def normalize_source_snapshots(
                 errors="coerce",
             ),
             "gdp_usd": pd.to_numeric(gdp["GDP_in_USD"], errors="coerce"),
-        }
-    )
-
-    industry = pd.read_csv(raw_dir / "ict_industry_source.csv")
-    outputs["ict_industry.csv"] = pd.DataFrame(
-        {
-            "time": _parse_dates(industry["Date"], "%d-%m-%Y"),
-            "ict_market_cap_vnd": _market_cap_vnd(industry["Market Cap"]),
-            "ict_pe": _multiple(industry["PE"]),
-            "ict_absolute_pe": _multiple(industry["Absolute PE"]),
         }
     )
 

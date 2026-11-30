@@ -2,12 +2,16 @@
   "main_ids": [
     "last_close",
     "ridge",
+    "ridge_financial",
     "xgboost_price",
+    "xgboost_financial",
+    "gru_60",
+    "gru_financial",
     "arima",
-    "gru_60"
+    "sarimax"
   ],
   "selected_id": "arima",
-  "selection": "minimum five-fold Train CV RMSE of log return",
+  "selection": "minimum five-fold Train CV RMSE of log return among the main benchmark configurations",
   "selected_configurations": {
     "last_close": {
       "kind": "baseline"
@@ -36,6 +40,18 @@
       "kind": "GRU",
       "lookback": 60
     },
+    "ridge_financial": {
+      "kind": "ridge",
+      "alpha": 100.0
+    },
+    "xgboost_financial": {
+      "kind": "xgboost",
+      "max_depth": 2
+    },
+    "gru_financial": {
+      "kind": "GRU",
+      "lookback": 60
+    },
     "sarimax": {
       "kind": "SARIMAX",
       "order": [
@@ -47,12 +63,38 @@
     "xgboost_macro": {
       "kind": "xgboost",
       "max_depth": 2
-    },
-    "xgboost_financial": {
-      "kind": "xgboost",
-      "max_depth": 2
     }
   },
+  "branch_pairs": {
+    "last_close": [
+      "last_close",
+      "last_close"
+    ],
+    "ridge": [
+      "ridge",
+      "ridge_financial"
+    ],
+    "xgboost": [
+      "xgboost_price",
+      "xgboost_financial"
+    ],
+    "gru": [
+      "gru_60",
+      "gru_financial"
+    ],
+    "arima": [
+      "arima",
+      "sarimax"
+    ]
+  },
+  "fixed_settings_from": {
+    "ridge_financial": "ridge",
+    "xgboost_financial": "xgboost_price",
+    "gru_financial": "gru_60",
+    "sarimax": "arima",
+    "xgboost_macro": "xgboost_price"
+  },
+  "comparison": "same target dates, folds and price-only CV-selected settings in each matched pair",
   "boundaries": {
     "train_target_date_start": "2013-08-07",
     "train_target_date_end": "2023-11-29",
@@ -64,6 +106,6 @@
     "test_rows": 455
   },
   "ablation": "XGBoost settings chosen on price_32 then fixed for all three levels",
-  "statistical_comparison": "same order grid and constant trend; orders selected within Train CV",
+  "statistical_comparison": "same non-seasonal order selected by ARIMA Train CV and an intercept; SARIMAX adds ten exogenous variables",
   "historical_test_note": "Dates were observed in earlier designs; this is a retrospective redesign, not a new untouched holdout."
 }

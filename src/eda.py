@@ -35,35 +35,26 @@ def _sha256(path: Path) -> str:
 
 
 def _draw_pipeline_overview(output_path: Path) -> None:
-    """One target, three experiments, two readable outputs."""
-    fig, ax = plt.subplots(figsize=(13, 6))
+    """Show the shared evaluation and the two inputs compared in the report."""
+    fig, ax = plt.subplots(figsize=(11.7, 6.1), layout="constrained")
     ax.set_axis_off()
+    fig.suptitle("Dự báo cổ phiếu FPT ở phiên kế tiếp", fontsize=17, weight="bold")
     boxes = [
-        (0.15, 0.80, "Dữ liệu đến 30/09/2025\nOHLCV + nguồn bổ trợ", "#DCEAF7"),
-        (0.50, 0.80, "Căn ngày có thể biết\n32 / 38 / 42 đặc trưng", "#E4F1E5"),
-        (0.85, 0.80, "Train 85%: CV 5 fold\nTest 15%: chấm sau lựa chọn", "#EEE1F3"),
+        (0.50, 0.90, "Dữ liệu đã có tại cuối phiên t\nCùng lịch giao dịch, đến 30/09/2025", "#EEF2F6"),
         (
-            0.15,
-            0.43,
-            "TN1: 5 phương pháp\nBaseline, Ridge, XGBoost\nARIMA, GRU",
-            "#FCE9D8",
+            0.26, 0.62,
+            "NHÁNH 1 · 32 BIẾN\nGiá, khối lượng và kỹ thuật FPT\nRidge · XGBoost · GRU · ARIMA¹",
+            "#DCEAF7",
         ),
         (
-            0.50,
-            0.43,
-            "TN2: thêm dữ liệu\nXGBoost 32 → 38 → 42\nARIMA so với SARIMAX",
+            0.74, 0.62,
+            "NHÁNH 2 · 42 BIẾN\nThêm 6 biến thị trường, vĩ mô + 4 biến tài chính FPT\nRidge · XGBoost · GRU · SARIMAX¹",
             "#FCE9D8",
         ),
+        (0.50, 0.34, "2.576 mẫu Train · CV 5 lượt · 455 mẫu Test dùng chung\nLast-Close là mốc giữ giá cho cả hai nhánh", "#E4F1E5"),
         (
-            0.85,
-            0.43,
-            "TN3: bộ nhớ GRU\n20 so với 60 phiên\nChọn bằng CV trong Train",
-            "#FCE9D8",
-        ),
-        (
-            0.50,
-            0.09,
-            "Một dự báo log return → Giá đóng cửa + Hướng tăng / giảm / đứng giá\nĐộ đo, Permutation Importance và 3 ca lỗi",
+            0.50, 0.13,
+            "Dự báo một log return cho phiên t+1\nQuy đổi về giá đóng cửa và suy ra hướng biến động",
             "#FFF2CC",
         ),
     ]
@@ -75,18 +66,15 @@ def _draw_pipeline_overview(output_path: Path) -> None:
             ha="center",
             va="center",
             fontsize=11,
-            bbox=dict(boxstyle="round,pad=0.7", facecolor=color, edgecolor="#46637F"),
+            bbox=dict(boxstyle="round,pad=0.65", facecolor=color, edgecolor="#46637F"),
             transform=ax.transAxes,
         )
     for start, end in [
-        ((0.28, 0.80), (0.36, 0.80)),
-        ((0.64, 0.80), (0.71, 0.80)),
-        ((0.85, 0.69), (0.85, 0.56)),
-        ((0.50, 0.69), (0.50, 0.56)),
-        ((0.15, 0.69), (0.15, 0.56)),
-        ((0.15, 0.31), (0.33, 0.16)),
-        ((0.50, 0.31), (0.50, 0.17)),
-        ((0.85, 0.31), (0.67, 0.16)),
+        ((0.40, 0.84), (0.26, 0.71)),
+        ((0.60, 0.84), (0.74, 0.71)),
+        ((0.26, 0.53), (0.38, 0.40)),
+        ((0.74, 0.53), (0.62, 0.40)),
+        ((0.50, 0.28), (0.50, 0.19)),
     ]:
         ax.annotate(
             "",
@@ -95,8 +83,11 @@ def _draw_pipeline_overview(output_path: Path) -> None:
             xycoords="axes fraction",
             arrowprops=dict(arrowstyle="->", lw=1.5, color="#46637F"),
         )
-    fig.tight_layout()
-    fig.savefig(output_path, dpi=200, bbox_inches="tight")
+    ax.text(
+        0.50, 0.01, "¹ ARIMA dùng chuỗi lợi nhuận FPT. SARIMAX thêm 10 biến ngoại sinh.",
+        ha="center", va="bottom", color="#424C59", fontsize=10, transform=ax.transAxes,
+    )
+    fig.savefig(output_path, dpi=200)
     plt.close(fig)
 
 
@@ -112,7 +103,7 @@ def run_eda(input_path: Path, figures_dir: Path, reports_dir: Path) -> dict:
     ohlc_errors = _ohlc_violations(data)
     figures_dir.mkdir(parents=True, exist_ok=True)
     reports_dir.mkdir(parents=True, exist_ok=True)
-    _draw_pipeline_overview(figures_dir / "00_pipeline_overview.png")
+    _draw_pipeline_overview(figures_dir / "00_two_branch_pipeline.png")
 
     plt.figure(figsize=(12, 5))
     plt.plot(data["time"], data["close"], linewidth=1.0, color="#2457A7")

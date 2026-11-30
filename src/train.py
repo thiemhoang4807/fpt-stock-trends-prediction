@@ -1,4 +1,4 @@
-"""Three focused experiments with Train-only CV and one log-return target."""
+"""Compare the two input branches on shared dates with Train-only selection."""
 
 import json
 from pathlib import Path
@@ -70,7 +70,7 @@ def cv_splits(n):
 
 
 def experiment_specs():
-    """Predeclared small grids. The two ablation extensions are added after CV."""
+    """Predeclared grids for selecting settings on the price-only branch."""
     return {
         "last_close": ("Last-Close Baseline", "price_32", [dict(kind="baseline")]),
         "ridge": (
@@ -90,11 +90,6 @@ def experiment_specs():
         ),
         "gru_20": ("GRU L=20", "price_32", [dict(kind="GRU", lookback=20)]),
         "gru_60": ("GRU L=60", "price_32", [dict(kind="GRU", lookback=60)]),
-        "sarimax": (
-            "SARIMAX",
-            "financial_42",
-            [dict(kind="SARIMAX", order=o) for o in [(0, 0, 0), (1, 0, 0)]],
-        ),
     }
 
 
@@ -143,6 +138,8 @@ def fit_candidate(spec, data, columns, train_indices, evaluation_indices):
             evaluation_indices,
             order=spec["order"],
         )
+    if kind == "baseline":
+        columns = ["current_close"]
     model = clone(make_estimator(spec))
     model.fit(
         data.iloc[train_indices][columns], data.iloc[train_indices].next_log_return
@@ -160,12 +157,52 @@ def fit_candidate(spec, data, columns, train_indices, evaluation_indices):
     )
 
 
+def _main_pairs(cv_scores):
+    """Select the shared GRU window using only its price-only CV scores."""
+    gru = min(("gru_20", "gru_60"), key=cv_scores.__getitem__)
+    return {
+        "last_close": ("last_close", "last_close"),
+        "ridge": ("ridge", "ridge_financial"),
+        "xgboost": ("xgboost_price", "xgboost_financial"),
+        "gru": (gru, "gru_financial"),
+        "arima": ("arima", "sarimax"),
+    }
+
+
 def select_main_ids(cv_summary):
-    """Select a GRU lookback and the deployment winner without reading Test."""
+    """Select the released model from benchmark configurations by Train CV."""
     scores = cv_summary.set_index("config_id").cv_rmse_mean
-    gru = min(["gru_20", "gru_60"], key=lambda name: scores[name])
-    main = ["last_close", "ridge", "xgboost_price", "arima", gru]
-    return main, min(main, key=lambda name: scores[name])
+    pairs = _main_pairs(scores)
+    main = list(dict.fromkeys(config for pair in pairs.values() for config in pair))
+    return main, min(main, key=scores.__getitem__)
+
+
+def _branch_rows(metrics, pairs):
+    """Make each row a matched pair; repeat the shared baseline for reference."""
+    measures = (
+        "cv_rmse_mean",
+        "cv_rmse_std",
+        "log_return_rmse",
+        "mae",
+        "rmse",
+        "directional_accuracy_nonflat_percent",
+        "tolerance_accuracy_1_percent",
+    )
+    by_config = metrics.set_index("config_id")
+    rows = []
+    for family, (price_id, financial_id) in pairs.items():
+        price = by_config.loc[price_id]
+        financial = by_config.loc[financial_id]
+        row = dict(
+            comparison_family=family,
+            config_id_price=price_id,
+            config_id_financial=financial_id,
+        )
+        for key in measures:
+            row[f"{key}_price"] = price[key]
+            row[f"{key}_financial"] = financial[key]
+        rows.append(row)
+    return pd.DataFrame(rows)
 
 
 def _search(config_id, name, level, candidates, data, columns, folds):
@@ -242,16 +279,26 @@ def run_training(
         summaries.append(best)
         all_candidates.extend(candidate_rows)
         cv_rows.extend(fold_rows)
-    # Keep the XGBoost hyperparameters fixed: only the input columns change.
-    for config_id, level in [
-        ("xgboost_macro", "macro_38"),
-        ("xgboost_financial", "financial_42"),
-    ]:
-        spec = selected_specs["xgboost_price"].copy()
-        catalog[config_id] = ("XGBoost", level, [spec])
+    price_scores = pd.DataFrame(summaries).set_index("config_id").cv_rmse_mean
+    branch_pairs = _main_pairs(price_scores)
+    paired_sources = {
+        financial_id: price_id
+        for price_id, financial_id in branch_pairs.values()
+        if price_id != financial_id
+    }
+    paired_sources["xgboost_macro"] = "xgboost_price"
+    for config_id, source_id in paired_sources.items():
+        spec = selected_specs[source_id].copy()
+        name = catalog[source_id][0]
+        level = "macro_38" if config_id == "xgboost_macro" else "financial_42"
+        if config_id == "sarimax":
+            name = "SARIMAX"
+            spec["kind"] = "SARIMAX"
+        catalog[config_id] = (name, level, [spec])
+        print("CV", config_id, flush=True)
         _, best, candidate_rows, fold_rows = _search(
             config_id,
-            "XGBoost",
+            name,
             level,
             [spec],
             data,
@@ -264,15 +311,28 @@ def run_training(
         cv_rows.extend(fold_rows)
     cv = pd.DataFrame(summaries)
     main_ids, selected_id = select_main_ids(cv)
+    labels = {
+        "last_close": ("last_close", "shared"),
+        "xgboost_macro": ("xgboost", "appendix"),
+        "gru_20": ("gru", "appendix"),
+        "gru_60": ("gru", "appendix"),
+    }
+    for family, (price_id, financial_id) in branch_pairs.items():
+        if price_id != financial_id:
+            labels[price_id] = (family, "price_only")
+            labels[financial_id] = (family, "macro_fundamental")
     # All choices are now locked, before the first final Test prediction.
     plan = dict(
         main_ids=main_ids,
         selected_id=selected_id,
-        selection="minimum five-fold Train CV RMSE of log return",
+        selection="minimum five-fold Train CV RMSE of log return among the main benchmark configurations",
         selected_configurations=selected_specs,
+        branch_pairs=branch_pairs,
+        fixed_settings_from=paired_sources,
+        comparison="same target dates, folds and price-only CV-selected settings in each matched pair",
         boundaries=boundaries,
         ablation="XGBoost settings chosen on price_32 then fixed for all three levels",
-        statistical_comparison="same order grid and constant trend; orders selected within Train CV",
+        statistical_comparison="same non-seasonal order selected by ARIMA Train CV and an intercept; SARIMAX adds ten exogenous variables",
         historical_test_note="Dates were observed in earlier designs; this is a retrospective redesign, not a new untouched holdout.",
     )
     (reports_dir / "experiment_plan.json").write_text(
@@ -288,11 +348,13 @@ def run_training(
     for config_id, (name, level, _) in catalog.items():
         print("TEST", config_id, flush=True)
         spec = selected_specs[config_id]
+        family, branch = labels[config_id]
         prediction, artifact = fit_candidate(spec, data, groups[level], a, b)
         artifact.update(
             config_id=config_id,
             model_name=name,
             feature_level=level,
+            branch=branch,
             fit_scope="Train only; frozen parameters during Test",
             trained_through_target_date=boundaries["train_target_date_end"],
         )
@@ -304,6 +366,8 @@ def run_training(
                 config_id=config_id,
                 model=name,
                 feature_level=level,
+                comparison_family=family,
+                branch=branch,
                 feature_count=len(artifact["feature_columns"]),
                 cv_rmse_mean=cv_row.cv_rmse_mean,
                 cv_rmse_std=cv_row.cv_rmse_std,
@@ -316,6 +380,8 @@ def run_training(
                 config_id=config_id,
                 model=name,
                 feature_level=level,
+                comparison_family=family,
+                branch=branch,
                 date=frame.date.to_numpy(),
                 target_date=frame.target_date.to_numpy(),
                 current_close=frame.current_close.to_numpy(),
@@ -333,6 +399,8 @@ def run_training(
                 config_id=config_id,
                 model=name,
                 feature_level=level,
+                comparison_family=family,
+                branch=branch,
                 configuration=spec,
                 path=(
                     path.relative_to(ROOT).as_posix()
@@ -350,6 +418,9 @@ def run_training(
     predictions = pd.concat(prediction_rows, ignore_index=True)
     metrics.to_csv(reports_dir / "all_test_metrics.csv", index=False)
     predictions.to_csv(reports_dir / "test_predictions.csv", index=False)
+    _branch_rows(metrics, branch_pairs).to_csv(
+        reports_dir / "branch_comparison.csv", index=False
+    )
     experiments = {
         "main_benchmark": main_ids,
         "ablation": ["xgboost_price", "xgboost_macro", "xgboost_financial"],
@@ -376,17 +447,21 @@ def run_training(
         config_id=selected_id,
         model_name=name,
         feature_level=level,
+        branch=labels[selected_id][1],
         fit_scope="All labeled rows; refit after frozen evaluation",
         trained_through_target_date=boundaries["test_target_date_end"],
     )
     joblib.dump(artifact, models_dir / "best_regressor.joblib")
     summary = dict(
-        selected_model=dict(config_id=selected_id, model=name, feature_level=level),
+        selected_model=dict(
+            config_id=selected_id, model=name, feature_level=level, branch=labels[selected_id][1]
+        ),
         main_model_ids=main_ids,
+        branch_pairs=branch_pairs,
         split=boundaries,
         target="next_log_return",
-        artifact_count=10,
-        test_configurations=9,
+        artifact_count=len(manifest) + 1,
+        test_configurations=len(manifest),
         cv_folds=[
             dict(
                 fold=i,

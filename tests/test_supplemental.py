@@ -23,7 +23,7 @@ from prepare import (
     BRANCH_PRICE,
     BRANCH_MACRO,
 )
-from fetch_supplemental import MODEL_SUPPLEMENTAL_COLUMNS, _market_cap_vnd
+from fetch_supplemental import MODEL_SUPPLEMENTAL_COLUMNS
 
 
 def test_quarterly_period_is_made_available_only_after_publication_lag():
@@ -109,7 +109,6 @@ def test_mixed_locale_source_dates_and_units_are_explicit():
         "2025-09-06"
     )
     assert _numeric(pd.Series(["26,421.0"])).iloc[0] == 26421.0
-    assert _market_cap_vnd(pd.Series(["₫214.7t"])).iloc[0] == pytest.approx(214.7e12)
 
 
 def test_required_supplementary_features_cannot_silently_disappear(tmp_path):

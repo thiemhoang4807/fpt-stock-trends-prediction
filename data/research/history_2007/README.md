@@ -1,6 +1,6 @@
 # Dữ liệu nghiên cứu mở rộng từ 2007
 
-Đây là **bản ứng viên**, chưa được pipeline huấn luyện sử dụng. Xem [báo cáo nguồn, kiểm định và hướng sử dụng](../../../docs/DU_LIEU_TU_2007.md).
+Thư mục lưu các bản khảo sát và phản hồi từ nhà cung cấp. Gói dữ liệu World Bank là đầu vào của công cụ chuẩn hóa lại GDP. Danh sách dữ liệu dùng trong thực nghiệm được ghi trong [sổ tay dữ liệu](../../README.md).
 
 | Tệp | Nội dung |
 |---|---|

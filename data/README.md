@@ -14,7 +14,7 @@ Tệp giá lưu 4.671 hàng từ 02/01/2007 đến 30/09/2025. Pipeline bỏ hai
 | GDP năm, World Bank WDI `NY.GDP.MKTP.CD` | 20 năm 2005–2024 | GDP danh nghĩa cả năm, USD hiện hành. |
 | Kết quả kinh doanh FPT, Vietcap qua vnstock | 50 quý liên tục 2013Q1–2025Q2 trong phạm vi dùng | Doanh thu thuần, lợi nhuận gộp, EBIT và lợi nhuận sau thuế của cổ đông công ty mẹ. |
 
-Tệp `data/sources.json` ghi mã nguồn và đơn vị. [Manifest nguồn](raw/supplemental/study_2013_lineage.json) lưu hash của các tệp dùng trong lần cập nhật, độ phủ và từng truy vấn VN-Index. [Nhật ký tìm nguồn](../docs/DU_LIEU_TU_2007.md) giữ quá trình khảo sát các bản khác.
+Tệp `data/sources.json` ghi mã nguồn và đơn vị. Hồ sơ nguồn lưu mã băm của từng tệp, độ phủ và các truy vấn dùng để đối chiếu VN-Index. [Hồ sơ nguồn](raw/supplemental/study_2013_lineage.json)
 
 | Cột giá | Ý nghĩa | Đơn vị |
 |---|---|---|
@@ -36,7 +36,14 @@ Bản giá điều chỉnh dùng hệ số căn chuỗi lịch sử 0,8875 cho O
 
 ## 3. Biến bổ trợ và thời điểm sử dụng
 
-**32 → 38 → 42 biến.** Bộ đầu gồm 5 OHLCV, 23 chỉ báo và 4 biến nến. Bộ 38 thêm 2 biến VN-Index, USD/VND, vàng, CPI và GDP. Bộ 42 thêm 4 chỉ tiêu kết quả kinh doanh. Số cổ phiếu lưu hành được loại khỏi thiết kế vì tệp sẵn có chỉ bắt đầu khả dụng từ năm 2018.
+| Nhánh | Dữ liệu cho Ridge, XGBoost và GRU | Số đặc trưng |
+|---|---|---:|
+| 1 — Giá và khối lượng FPT | 5 trường OHLCV, 23 chỉ báo kỹ thuật và 4 đặc trưng nến | 32 |
+| 2 — Thêm dữ liệu bổ trợ | 32 biến của Nhánh 1, 6 biến thị trường/vĩ mô và 4 chỉ tiêu tài chính quý FPT | 42 |
+
+Sáu biến thị trường và vĩ mô gồm 2 chỉ báo VN-Index, tỷ giá USD/VND, vàng quy đổi, CPI và GDP. Bốn biến tài chính quý được liệt kê trong bảng dưới. Số cổ phiếu lưu hành trong tệp sẵn có chỉ bắt đầu khả dụng từ năm 2018. Phụ lục dùng thêm một cấu hình XGBoost 38 biến để khảo sát bước bổ sung thị trường và vĩ mô.
+
+Last-Close dùng giá đóng cửa làm mốc chung. ARIMA học từ chuỗi log return FPT. SARIMAX học từ cùng chuỗi đó và 10 biến bổ trợ của Nhánh 2.
 
 | Biến bổ trợ | Ý nghĩa/đơn vị | Mục đích thử nghiệm |
 |---|---|---|
@@ -59,7 +66,7 @@ Các đặc trưng kỹ thuật được giải thích bằng công thức và v
 
 - Tập chung có 60 phiên đầu vào đủ 42 biến cho mỗi dự báo. Từ 15/05/2013 đến cutoff, các phiên trong bảng bổ trợ đủ biến, và pipeline báo lỗi nếu xuất hiện khoảng trống.
 - Bản giá có ba bất nhất OHLC trước 2010. Chúng nằm ngoài tập chung. Một mốc VN-Index còn lệch trước 2013 và 22 quý thiếu trước 2013 được ghi trong kiểm toán.
-- Tất cả mô hình được chấm trên cùng các ngày mục tiêu. Hướng dự báo được suy từ dấu của log return. [Báo cáo thực nghiệm](../docs/REPORT.md)
+- Cả hai nhánh dùng cùng 2.576 mẫu Train và 455 mẫu Test theo ngày mục tiêu, để chênh lệch điểm giữa hai bộ biến không đến từ khác biệt giai đoạn đánh giá. Hướng dự báo được suy từ dấu của log return. [Báo cáo thực nghiệm](../docs/REPORT.md)
 
 ```bash
 python src/fetch_data.py --verify

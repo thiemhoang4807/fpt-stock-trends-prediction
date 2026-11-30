@@ -3,43 +3,14 @@
     "config_id": "last_close",
     "model": "Last-Close Baseline",
     "feature_level": "price_32",
+    "comparison_family": "last_close",
+    "branch": "shared",
     "configuration": {
       "kind": "baseline"
     },
     "path": "models/evaluation/last_close.joblib",
     "feature_columns": [
-      "return_1d",
-      "return_2d",
-      "return_5d",
-      "return_10d",
-      "return_20d",
-      "sma_5_ratio",
-      "sma_10_ratio",
-      "sma_20_ratio",
-      "sma_50_ratio",
-      "ema_5_ratio",
-      "ema_10_ratio",
-      "ema_20_ratio",
-      "ema_50_ratio",
-      "rsi_14",
-      "macd_ratio",
-      "macd_signal_ratio",
-      "macd_histogram_ratio",
-      "bollinger_percent_b_20",
-      "bollinger_width_20",
-      "volatility_5d",
-      "volatility_20d",
-      "log_volume_change_1d",
-      "log_volume_zscore_20d",
-      "candle_range_pct",
-      "candle_body_pct",
-      "overnight_gap_pct",
-      "close_location_in_range",
-      "current_open",
-      "current_high",
-      "current_low",
-      "current_close",
-      "current_volume"
+      "current_close"
     ],
     "fit_scope": "Train only; frozen parameters during Test",
     "converged": true,
@@ -50,6 +21,8 @@
     "config_id": "ridge",
     "model": "Ridge Regression",
     "feature_level": "price_32",
+    "comparison_family": "ridge",
+    "branch": "price_only",
     "configuration": {
       "kind": "ridge",
       "alpha": 100.0
@@ -98,6 +71,8 @@
     "config_id": "xgboost_price",
     "model": "XGBoost",
     "feature_level": "price_32",
+    "comparison_family": "xgboost",
+    "branch": "price_only",
     "configuration": {
       "kind": "xgboost",
       "max_depth": 2
@@ -146,6 +121,8 @@
     "config_id": "arima",
     "model": "ARIMA",
     "feature_level": "price_32",
+    "comparison_family": "arima",
+    "branch": "price_only",
     "configuration": {
       "kind": "ARIMA",
       "order": [
@@ -167,6 +144,8 @@
     "config_id": "gru_20",
     "model": "GRU L=20",
     "feature_level": "price_32",
+    "comparison_family": "gru",
+    "branch": "appendix",
     "configuration": {
       "kind": "GRU",
       "lookback": 20
@@ -215,6 +194,8 @@
     "config_id": "gru_60",
     "model": "GRU L=60",
     "feature_level": "price_32",
+    "comparison_family": "gru",
+    "branch": "price_only",
     "configuration": {
       "kind": "GRU",
       "lookback": 60
@@ -260,46 +241,16 @@
     "warnings": []
   },
   {
-    "config_id": "sarimax",
-    "model": "SARIMAX",
+    "config_id": "ridge_financial",
+    "model": "Ridge Regression",
     "feature_level": "financial_42",
+    "comparison_family": "ridge",
+    "branch": "macro_fundamental",
     "configuration": {
-      "kind": "SARIMAX",
-      "order": [
-        0,
-        0,
-        0
-      ]
+      "kind": "ridge",
+      "alpha": 100.0
     },
-    "path": "models/evaluation/sarimax.joblib",
-    "feature_columns": [
-      "vnindex_return_1d",
-      "vnindex_volatility_20d",
-      "usd_vnd_rate",
-      "gold_vnd_per_ounce",
-      "cpi_annual_inflation_pct",
-      "gdp_usd",
-      "fpt_net_revenue_vnd",
-      "fpt_gross_profit_vnd",
-      "fpt_ebit_vnd",
-      "fpt_parent_net_profit_vnd"
-    ],
-    "fit_scope": "Train only; frozen parameters during Test",
-    "converged": true,
-    "training_context_rows": 2576,
-    "warnings": [
-      "Setting the shape on a NumPy array has been deprecated in NumPy 2.5.\nAs an alternative, you can create a new view using np.reshape (with copy=False if needed)."
-    ]
-  },
-  {
-    "config_id": "xgboost_macro",
-    "model": "XGBoost",
-    "feature_level": "macro_38",
-    "configuration": {
-      "kind": "xgboost",
-      "max_depth": 2
-    },
-    "path": "models/evaluation/xgboost_macro.joblib",
+    "path": "models/evaluation/ridge_financial.joblib",
     "feature_columns": [
       "return_1d",
       "return_2d",
@@ -338,7 +289,11 @@
       "usd_vnd_rate",
       "gold_vnd_per_ounce",
       "cpi_annual_inflation_pct",
-      "gdp_usd"
+      "gdp_usd",
+      "fpt_net_revenue_vnd",
+      "fpt_gross_profit_vnd",
+      "fpt_ebit_vnd",
+      "fpt_parent_net_profit_vnd"
     ],
     "fit_scope": "Train only; frozen parameters during Test",
     "converged": true,
@@ -349,6 +304,8 @@
     "config_id": "xgboost_financial",
     "model": "XGBoost",
     "feature_level": "financial_42",
+    "comparison_family": "xgboost",
+    "branch": "macro_fundamental",
     "configuration": {
       "kind": "xgboost",
       "max_depth": 2
@@ -397,6 +354,156 @@
       "fpt_gross_profit_vnd",
       "fpt_ebit_vnd",
       "fpt_parent_net_profit_vnd"
+    ],
+    "fit_scope": "Train only; frozen parameters during Test",
+    "converged": true,
+    "training_context_rows": 2576,
+    "warnings": []
+  },
+  {
+    "config_id": "gru_financial",
+    "model": "GRU L=60",
+    "feature_level": "financial_42",
+    "comparison_family": "gru",
+    "branch": "macro_fundamental",
+    "configuration": {
+      "kind": "GRU",
+      "lookback": 60
+    },
+    "path": "models/evaluation/gru_financial.joblib",
+    "feature_columns": [
+      "return_1d",
+      "return_2d",
+      "return_5d",
+      "return_10d",
+      "return_20d",
+      "sma_5_ratio",
+      "sma_10_ratio",
+      "sma_20_ratio",
+      "sma_50_ratio",
+      "ema_5_ratio",
+      "ema_10_ratio",
+      "ema_20_ratio",
+      "ema_50_ratio",
+      "rsi_14",
+      "macd_ratio",
+      "macd_signal_ratio",
+      "macd_histogram_ratio",
+      "bollinger_percent_b_20",
+      "bollinger_width_20",
+      "volatility_5d",
+      "volatility_20d",
+      "log_volume_change_1d",
+      "log_volume_zscore_20d",
+      "candle_range_pct",
+      "candle_body_pct",
+      "overnight_gap_pct",
+      "close_location_in_range",
+      "current_open",
+      "current_high",
+      "current_low",
+      "current_close",
+      "current_volume",
+      "vnindex_return_1d",
+      "vnindex_volatility_20d",
+      "usd_vnd_rate",
+      "gold_vnd_per_ounce",
+      "cpi_annual_inflation_pct",
+      "gdp_usd",
+      "fpt_net_revenue_vnd",
+      "fpt_gross_profit_vnd",
+      "fpt_ebit_vnd",
+      "fpt_parent_net_profit_vnd"
+    ],
+    "fit_scope": "Train only; frozen parameters during Test",
+    "converged": true,
+    "training_context_rows": 2576,
+    "warnings": []
+  },
+  {
+    "config_id": "sarimax",
+    "model": "SARIMAX",
+    "feature_level": "financial_42",
+    "comparison_family": "arima",
+    "branch": "macro_fundamental",
+    "configuration": {
+      "kind": "SARIMAX",
+      "order": [
+        0,
+        0,
+        0
+      ]
+    },
+    "path": "models/evaluation/sarimax.joblib",
+    "feature_columns": [
+      "vnindex_return_1d",
+      "vnindex_volatility_20d",
+      "usd_vnd_rate",
+      "gold_vnd_per_ounce",
+      "cpi_annual_inflation_pct",
+      "gdp_usd",
+      "fpt_net_revenue_vnd",
+      "fpt_gross_profit_vnd",
+      "fpt_ebit_vnd",
+      "fpt_parent_net_profit_vnd"
+    ],
+    "fit_scope": "Train only; frozen parameters during Test",
+    "converged": true,
+    "training_context_rows": 2576,
+    "warnings": [
+      "Setting the shape on a NumPy array has been deprecated in NumPy 2.5.\nAs an alternative, you can create a new view using np.reshape (with copy=False if needed)."
+    ]
+  },
+  {
+    "config_id": "xgboost_macro",
+    "model": "XGBoost",
+    "feature_level": "macro_38",
+    "comparison_family": "xgboost",
+    "branch": "appendix",
+    "configuration": {
+      "kind": "xgboost",
+      "max_depth": 2
+    },
+    "path": "models/evaluation/xgboost_macro.joblib",
+    "feature_columns": [
+      "return_1d",
+      "return_2d",
+      "return_5d",
+      "return_10d",
+      "return_20d",
+      "sma_5_ratio",
+      "sma_10_ratio",
+      "sma_20_ratio",
+      "sma_50_ratio",
+      "ema_5_ratio",
+      "ema_10_ratio",
+      "ema_20_ratio",
+      "ema_50_ratio",
+      "rsi_14",
+      "macd_ratio",
+      "macd_signal_ratio",
+      "macd_histogram_ratio",
+      "bollinger_percent_b_20",
+      "bollinger_width_20",
+      "volatility_5d",
+      "volatility_20d",
+      "log_volume_change_1d",
+      "log_volume_zscore_20d",
+      "candle_range_pct",
+      "candle_body_pct",
+      "overnight_gap_pct",
+      "close_location_in_range",
+      "current_open",
+      "current_high",
+      "current_low",
+      "current_close",
+      "current_volume",
+      "vnindex_return_1d",
+      "vnindex_volatility_20d",
+      "usd_vnd_rate",
+      "gold_vnd_per_ounce",
+      "cpi_annual_inflation_pct",
+      "gdp_usd"
     ],
     "fit_scope": "Train only; frozen parameters during Test",
     "converged": true,

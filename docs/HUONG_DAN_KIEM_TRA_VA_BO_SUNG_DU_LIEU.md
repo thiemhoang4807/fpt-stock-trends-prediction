@@ -4,7 +4,7 @@ Tài liệu dành cho người mới vừa tải dữ liệu về. Mục tiêu l
 
 ## 1. Dữ liệu của thiết kế hiện hành
 
-Bản vàng do thành viên nhóm cung cấp có 4.858 phiên giá ngày kể từ 2007. CPI và GDP năm đều đủ 2005–2024. Có 50 báo cáo quý liên tiếp từ quý I/2013 đến quý II/2025. Sau căn thời điểm và tích lũy 60 phiên, tập chính có 3.031 nhãn với ngày mục tiêu đầu tiên 07/08/2013. [Nguồn và từ điển dữ liệu](../data/README.md)
+Bản vàng do thành viên nhóm cung cấp có 4.858 phiên giá ngày kể từ 2007. CPI và GDP năm đều đủ 2005–2024. Có 50 báo cáo quý liên tiếp từ quý I/2013 đến quý II/2025. Sau căn thời điểm và tích lũy 60 phiên, hai nhánh 32 và 42 biến dùng chung 3.031 nhãn với ngày mục tiêu đầu tiên 07/08/2013. [Nguồn và từ điển dữ liệu](../data/README.md)
 
 ## 2. Kiểm tra độ phủ sau khi chuẩn hóa
 
@@ -18,7 +18,7 @@ Kiểm toán phân biệt ô trống, ngày quan sát bị mất và ngày sàn 
 
 ## 3. Nguồn có thể đối chiếu tiếp
 
-Ưu tiên lịch công bố gốc của các báo cáo hợp nhất FPT và bản số liệu CPI/GDP biết được tại từng thời điểm. Khi cần thử CPI tháng, hãy so các tháng trùng với thống kê chính thức và dùng một định nghĩa cho cả chuỗi. [Công bố FPT](https://fpt.com/en/ir/information-disclosures) · [Lịch sử tìm nguồn](DU_LIEU_TU_2007.md)
+Ưu tiên lịch công bố gốc của các báo cáo hợp nhất FPT và bản số liệu CPI/GDP biết được tại từng thời điểm. Khi cần thử CPI tháng, hãy so các tháng trùng với thống kê chính thức và dùng một định nghĩa cho cả chuỗi. [Công bố FPT](https://fpt.com/en/ir/information-disclosures)
 
 ## 4. Nhận một file mới: kiểm tra theo 9 bước
 

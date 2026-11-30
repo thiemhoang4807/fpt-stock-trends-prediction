@@ -14,7 +14,7 @@ from features import (
     build_feature_table,
     load_price_data,
 )
-from fetch_supplemental import MODEL_SUPPLEMENTAL_COLUMNS
+from fetch_supplemental import MARKET_MACRO_COLUMNS, MODEL_SUPPLEMENTAL_COLUMNS
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT = ROOT / "data" / "raw" / "fpt" / "fpt_historical_price.csv"
@@ -55,10 +55,11 @@ def build_experiment_table(
     """Return all price features, the common experiment cohort, and input lists."""
     raw = load_price_data(input_path)
     base = build_feature_table(raw)
-    joined, supplemental_columns = merge_supplemental(base, supplemental_path)
+    joined, _ = merge_supplemental(base, supplemental_path)
+    groups = feature_groups()
     branches = {
-        BRANCH_PRICE: list(PRICE_ONLY_FEATURE_COLUMNS),
-        BRANCH_MACRO: list(PRICE_ONLY_FEATURE_COLUMNS) + supplemental_columns,
+        BRANCH_PRICE: groups["price_32"],
+        BRANCH_MACRO: groups["financial_42"],
     }
     in_study = joined.date.ge(STUDY_START)
     complete = in_study & joined[branches[BRANCH_MACRO]].notna().all(axis=1)
@@ -80,14 +81,12 @@ def build_experiment_table(
 
 
 def feature_groups() -> dict[str, list[str]]:
-    """Three cumulative input levels, with no unavailable sector block."""
+    """Two benchmark branches and the intermediate XGBoost diagnostic."""
     price = list(PRICE_ONLY_FEATURE_COLUMNS)
-    financial = [c for c in MODEL_SUPPLEMENTAL_COLUMNS if c.startswith("fpt_")]
-    macro = [c for c in MODEL_SUPPLEMENTAL_COLUMNS if c not in financial]
     return {
         "price_32": price,
-        "macro_38": price + macro,
-        "financial_42": price + macro + financial,
+        "macro_38": price + MARKET_MACRO_COLUMNS,
+        "financial_42": price + MODEL_SUPPLEMENTAL_COLUMNS,
     }
 
 

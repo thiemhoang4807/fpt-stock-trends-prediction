@@ -45,18 +45,7 @@ def error_cases(reports_dir, table):
     return cases
 
 
-def explain(
-    reports_dir=ROOT / "reports",
-    figures_dir=ROOT / "figures",
-    models_dir=ROOT / "models",
-):
-    _, table, _ = build_experiment_table(DEFAULT_INPUT, DEFAULT_SUPPLEMENTAL)
-    table.attrs = {}
-    table = table.dropna(subset=["next_log_return"]).reset_index(drop=True)
-    cut = int(len(table) * 0.85)
-    artifact = joblib.load(models_dir / "evaluation/xgboost_price.joblib")
-    estimator, columns = artifact["model"], artifact["feature_columns"]
-    X, y = table.iloc[cut:][columns], table.iloc[cut:].next_log_return
+def _report_permutation(estimator, X, y, title, csv_path, figure_path):
     perm = permutation_importance(
         estimator,
         X,
@@ -68,24 +57,59 @@ def explain(
     )
     permutation = pd.DataFrame(
         dict(
-            feature=columns,
+            feature=X.columns,
             importance_mean=perm.importances_mean,
             importance_std=perm.importances_std,
         )
     ).sort_values("importance_mean", ascending=False)
-    permutation.to_csv(reports_dir / "permutation_importance.csv", index=False)
+    permutation.to_csv(csv_path, index=False)
     fig, ax = plt.subplots(figsize=(10, 6))
     top = permutation.head(15).iloc[::-1]
     ax.barh(top.feature, top.importance_mean, xerr=top.importance_std, color="#4178a5")
     ax.axvline(0, color="black", lw=0.8)
     ax.set(
-        title="XGBoost / price_32: permutation importance on Test",
-        xlabel="Increase in log-return RMSE (mean +/- std, 10 repeats)",
+        title=title,
+        xlabel="Mức tăng RMSE log return (trung bình ± độ lệch chuẩn, 10 lượt)",
     )
     fig.tight_layout()
-    fig.savefig(figures_dir / "permutation_importance.png", dpi=180)
+    fig.savefig(figure_path, dpi=180)
     plt.close(fig)
-    background = table.iloc[:cut][columns].sample(min(100, cut), random_state=42)
+
+
+def explain(
+    reports_dir=ROOT / "reports",
+    figures_dir=ROOT / "figures",
+    models_dir=ROOT / "models",
+):
+    _, table, _ = build_experiment_table(DEFAULT_INPUT, DEFAULT_SUPPLEMENTAL)
+    table.attrs = {}
+    table = table.dropna(subset=["next_log_return"]).reset_index(drop=True)
+    summary = json.loads((reports_dir / "training_summary.json").read_text(encoding="utf-8"))
+    split = summary["split"]
+    train = table.loc[table.target_date.between(
+        split["train_target_date_start"], split["train_target_date_end"]
+    )]
+    test = table.loc[table.target_date.between(
+        split["test_target_date_start"], split["test_target_date_end"]
+    )]
+    if len(train) != split["train_rows"] or len(test) != split["test_rows"]:
+        raise ValueError("Feature dates do not match the saved Train/Test split")
+    xgb = {}
+    for config, suffix, title in (
+        ("xgboost_price", "", "XGBoost · Nhánh 1 · 32 biến · Test"),
+        ("xgboost_financial", "_financial", "XGBoost · Nhánh 2 · 42 biến · Test"),
+    ):
+        artifact = joblib.load(models_dir / "evaluation" / f"{config}.joblib")
+        xgb[config] = artifact
+        _report_permutation(
+            artifact["model"], test[artifact["feature_columns"]], test.next_log_return,
+            title, reports_dir / f"permutation_importance{suffix}.csv",
+            figures_dir / f"permutation_importance{suffix}.png",
+        )
+    artifact = xgb["xgboost_price"]
+    estimator, columns = artifact["model"], artifact["feature_columns"]
+    X = test[columns]
+    background = train[columns].sample(min(100, len(train)), random_state=42)
     sample = X.iloc[np.linspace(0, len(X) - 1, min(150, len(X))).astype(int)]
     explainer = shap.TreeExplainer(
         estimator, data=background, feature_perturbation="interventional"
@@ -109,14 +133,13 @@ def explain(
     cases = error_cases(reports_dir, table)
     result = dict(
         explained_model="xgboost_price",
+        permutation_models=list(xgb),
         fit_scope=artifact["fit_scope"],
         permutation_metric="increase in Test log-return RMSE",
         repeats=10,
         shap_background="100 Train rows",
         shap_sample_rows=len(sample),
-        error_model=json.loads((reports_dir / "training_summary.json").read_text())[
-            "selected_model"
-        ]["config_id"],
+        error_model=summary["selected_model"]["config_id"],
         error_selection="three largest absolute price errors on final Test",
         error_dates=cases.target_date.dt.strftime("%Y-%m-%d").tolist(),
         interpretation="Post-hoc explanation only; do not use these Test importances to tune the current model.",

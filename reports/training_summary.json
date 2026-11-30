@@ -2,15 +2,42 @@
   "selected_model": {
     "config_id": "arima",
     "model": "ARIMA",
-    "feature_level": "price_32"
+    "feature_level": "price_32",
+    "branch": "price_only"
   },
   "main_model_ids": [
     "last_close",
     "ridge",
+    "ridge_financial",
     "xgboost_price",
+    "xgboost_financial",
+    "gru_60",
+    "gru_financial",
     "arima",
-    "gru_60"
+    "sarimax"
   ],
+  "branch_pairs": {
+    "last_close": [
+      "last_close",
+      "last_close"
+    ],
+    "ridge": [
+      "ridge",
+      "ridge_financial"
+    ],
+    "xgboost": [
+      "xgboost_price",
+      "xgboost_financial"
+    ],
+    "gru": [
+      "gru_60",
+      "gru_financial"
+    ],
+    "arima": [
+      "arima",
+      "sarimax"
+    ]
+  },
   "split": {
     "train_target_date_start": "2013-08-07",
     "train_target_date_end": "2023-11-29",
@@ -22,8 +49,8 @@
     "test_rows": 455
   },
   "target": "next_log_return",
-  "artifact_count": 10,
-  "test_configurations": 9,
+  "artifact_count": 12,
+  "test_configurations": 11,
   "cv_folds": [
     {
       "fold": 1,

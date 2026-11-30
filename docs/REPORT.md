@@ -1,12 +1,12 @@
 # Dự báo biến động cổ phiếu FPT ở phiên kế tiếp bằng học máy và mô hình chuỗi thời gian
 
-Báo cáo đồ án CS114. Cửa sổ đánh giá chung theo ngày mục tiêu từ 07/08/2013 đến 30/09/2025, gồm 3.031 nhãn. [Toàn bộ kết quả Test](../reports/all_test_metrics.csv)
+Báo cáo đồ án CS114. Câu hỏi chính là liệu thêm 10 biến thị trường, vĩ mô và tài chính doanh nghiệp có cải thiện dự báo một phiên FPT hay không. Nhóm đánh giá các cấu hình trên cùng cửa sổ ngày mục tiêu từ 07/08/2013 đến 30/09/2025, gồm 3.031 nhãn. [Toàn bộ kết quả Test](../reports/all_test_metrics.csv)
 
 ## Kết quả chính
 
-- **ARIMA(0,0,0) đứng đầu khi chọn trên Train** với RMSE log return trung bình 0,015860. Trên Test, MAE giá của ARIMA là 1,1106 nghìn VND/cổ phiếu, sát Last-Close (1,1097). XGBoost 32 biến có RMSE giá thấp nhất (1,5610).
-- **Dữ liệu thị trường và vĩ mô cải thiện tỷ lệ đúng hướng trong lần thử XGBoost.** Số dự báo đúng tăng từ 233 lên 242 trên 440 phiên đổi giá (52,95% → 55,00%). Sai số giá tăng nhẹ, và thêm bốn chỉ tiêu tài chính đưa tỷ lệ đúng hướng về 52,95%.
-- **Cửa sổ GRU 60 phiên cho RMSE log return CV thấp hơn nhẹ cửa sổ 20 phiên.** Hai cấu hình có MAE giá trên Test lần lượt là 1,1114 và 1,1131 nghìn VND/cổ phiếu. Mức chênh nhỏ cho thấy cần thêm bằng chứng để kết luận cửa sổ nào ổn định hơn.
+- **Nhánh 1 có sai số giá MAE và RMSE log return thấp hơn trong cả bốn cặp.** Sau khi thêm 10 biến, Ridge và GRU giảm lần lượt 1,14 và 0,45 điểm phần trăm độ đúng hướng. XGBoost và cặp ARIMA/SARIMAX cho cùng tỷ lệ đúng hướng giữa hai nhánh.
+- **ARIMA(0,0,0) được chọn để dự báo sau snapshot** với RMSE log return CV 0,015860. Last-Close có MAE giá Test thấp nhất (1,1097 nghìn VND/cổ phiếu). XGBoost 32 biến có RMSE giá Test thấp nhất (1,5610).
+- **Phân tích bổ sung cho thấy thêm dữ liệu có thể thay đổi các độ đo theo hướng khác nhau.** XGBoost 38 biến đoán đúng 242/440 phiên đổi giá (55,00%), nhiều hơn 9 phiên so với bộ 32 biến, đồng thời MAE giá tăng từ 1,1100 lên 1,1164 nghìn VND/cổ phiếu.
 
 ## 1. Bài toán
 
@@ -16,7 +16,7 @@ $$r_{t+1}=\ln(C_{t+1}/C_t),\qquad \widehat C_{t+1}=C_t\exp(\widehat r_{t+1}).$$
 
 Mọi mô hình dùng cùng mục tiêu `next_log_return`. Dấu dương, âm và bằng 0 lần lượt tương ứng với tăng, giảm và đứng giá. Ví dụ giá hôm nay là 100 nghìn VND/cổ phiếu, log return dự báo `ln(1,01) ≈ 0,00995` cho giá dự báo 101 nghìn VND/cổ phiếu và hướng tăng.
 
-![Sơ đồ tổng quan](../figures/00_pipeline_overview.png)
+![Sơ đồ dự báo và đối sánh hai nhánh](../figures/00_two_branch_pipeline.png)
 
 ## 2. Dữ liệu và căn thời điểm công bố
 
@@ -36,15 +36,14 @@ Mọi mô hình dùng cùng mục tiêu `next_log_return`. Dấu dương, âm v�
 
 Tệp vàng do nhóm cung cấp. Báo cáo tài chính thiếu dữ liệu từ quý III/2007 đến quý IV/2012, trước phạm vi thí nghiệm. [Từ điển dữ liệu](../data/README.md) · [Kiểm toán chi tiết](../reports/data_quality_review.json)
 
-### 2.2. Ý nghĩa và giả thuyết sử dụng các biến
+### 2.2. Hai nhánh dữ liệu và ý nghĩa các biến
 
-| Cấp dữ liệu | Nội dung | Số biến |
+| Nhánh | Nội dung | Số biến |
 |---|---|---:|
-| Giá và kỹ thuật | 5 OHLCV hiện tại + 23 chỉ báo + 4 biến nến | 32 |
-| Thêm thị trường/vĩ mô | Thêm 2 biến VN-Index, USD/VND, vàng, CPI, GDP | 38 |
-| Thêm tài chính FPT | Thêm doanh thu thuần, lợi nhuận gộp, EBIT, lợi nhuận sau thuế cổ đông mẹ | 42 |
+| 1 · Giá và kỹ thuật FPT | 5 OHLCV hiện tại + 23 chỉ báo + 4 biến nến | 32 |
+| 2 · Giá và dữ liệu bổ trợ | 32 biến FPT + 6 biến thị trường/vĩ mô + 4 chỉ tiêu tài chính quý FPT | 42 |
 
-Các biến giá mô tả trạng thái giao dịch, biến thị trường mô tả bối cảnh chung, và biến tài chính mô tả hoạt động kinh doanh. Thí nghiệm 32 → 38 → 42 kiểm tra từng bước bổ sung trên cùng cấu hình XGBoost và cùng các ngày dự báo.
+Các biến giá mô tả trạng thái giao dịch, biến thị trường mô tả bối cảnh chung và biến tài chính mô tả hoạt động kinh doanh. Trong phân tích bổ sung, XGBoost chạy thêm bộ 38 biến gồm 32 biến FPT và 6 biến thị trường/vĩ mô để xem ảnh hưởng của từng bước bổ sung trên cùng các ngày dự báo.
 
 | Biến bổ trợ | Ý nghĩa/đơn vị | Mục đích thử nghiệm |
 |---|---|---|
@@ -75,7 +74,7 @@ Theo quy tắc này, số liệu CPI và GDP năm 2024 có thể dùng từ phi�
 
 Tệp giá lưu 4.671 hàng từ 02/01/2007 đến 30/09/2025. Pipeline bỏ hai ngày HOSE đóng cửa 23–24/01/2018, còn 4.669 phiên. Sau 49 phiên tích lũy cho SMA50, bảng kỹ thuật có 4.620 hàng. Chuỗi chung đủ 42 biến từ 15/05/2013. Phiên đầu vào 06/08/2013 có đủ 60 phiên liên tiếp và được gán nhãn bằng ngày mục tiêu 07/08/2013. Bảng chung có 3.032 hàng gồm 3.031 nhãn và đầu vào 30/09/2025 dành cho dự báo.
 
-Cả ba cấp dữ liệu dùng cùng ngày và được kiểm tra tính liên tiếp bằng `session_index`. Pipeline báo lỗi nếu còn thiếu biến bổ trợ từ khi báo cáo quý I/2013 có thể dùng.
+Hai nhánh và các cấu hình bổ sung dùng cùng ngày. Pipeline kiểm tra tính liên tiếp bằng `session_index` và báo lỗi nếu còn thiếu biến bổ trợ từ khi báo cáo quý I/2013 có thể dùng.
 
 ### 2.4. EDA: kiểm tra gì, rồi quyết định xử lý thế nào?
 
@@ -135,27 +134,27 @@ Huấn luyện trên log return đưa biến động về cùng thang tương đ
 
 ![ACF và PACF](../figures/12_acf_pacf.png)
 
-## 4. Năm phương pháp đại diện
+## 4. Cách mỗi phương pháp dùng hai nhánh
 
-| Phương pháp | Câu hỏi nghiên cứu | Cấu hình khảo sát |
-|---|---|---|
-| Last-Close Baseline | Giữ giá hôm nay đã đủ tốt chưa? | Log return luôn bằng 0 |
-| Ridge Regression | Quan hệ tuyến tính có kiểm soát trọng số có hữu ích không? | StandardScaler + Ridge, alpha 10 hoặc 100 |
-| XGBoost Regressor | Quy tắc phi tuyến có cải thiện không? | 120 cây, sâu 2 hoặc 3, learning rate 0,04 |
-| ARIMA | Lịch sử lợi nhuận tự nó dự báo được gì? | Bậc (0,0,0) hoặc (1,0,0), có hằng số |
-| GRU | Học bộ nhớ nhiều phiên có hữu ích không? | 1 lớp, 16 nút ẩn, 12 lượt học qua dữ liệu, cửa sổ 20 hoặc 60 phiên |
+| Phương pháp | Nhánh 1 · Dữ liệu FPT | Nhánh 2 · Có dữ liệu bổ trợ | Thiết lập kiểm tra trên Train |
+|---|---|---|---|
+| Last-Close Baseline | Giá đóng cửa hiện tại | Cùng dự báo của Nhánh 1 | Log return bằng 0 |
+| Ridge Regression | 32 biến của phiên hiện tại | 42 biến của phiên hiện tại | StandardScaler + Ridge, thử alpha 10 và 100 |
+| XGBoost Regressor | 32 biến của phiên hiện tại | 42 biến của phiên hiện tại | 120 cây, thử độ sâu 2 và 3, tốc độ học 0,04 |
+| GRU | Cửa sổ nhiều phiên, 32 biến mỗi phiên | Cùng độ dài cửa sổ, 42 biến mỗi phiên | 1 lớp, 16 nút ẩn, 12 lượt học, thử 20 và 60 phiên |
+| Họ ARIMA | ARIMA dùng chuỗi log return FPT | SARIMAX dùng chuỗi log return FPT và 10 biến bổ trợ | Thử bậc (0,0,0) và (1,0,0) cho ARIMA, dùng cùng bậc đã chọn cho SARIMAX |
 
 Ridge chọn `alpha=100` và XGBoost chọn cây sâu 2. XGBoost cố định `subsample=0.85`, `colsample_bytree=0.85`, `min_child_weight=8`, `reg_lambda=3`, seed 42 và một luồng. GRU dùng Adam, tốc độ học 0,001, weight decay 0,0001, lô 64 mẫu và ngưỡng cắt gradient 1. GRU và mô hình thống kê học trên log return nhân 100 rồi quy đổi lại khi dự báo. [Cấu hình chọn trên Train](../reports/experiment_plan.json)
 
-ARIMA và SARIMAX thử các bậc (0,0,0) và (1,0,0) trên log return, với hằng số và bậc mùa vụ bằng 0. ARIMA dùng lịch sử log return. SARIMAX thêm 10 biến bổ trợ chuẩn hóa trên Train cùng một cột hằng 1 để biểu diễn hệ số chặn.
+ARIMA và SARIMAX dùng cùng bậc, có hệ số chặn và tắt thành phần mùa vụ. SARIMAX dùng 10 biến bổ trợ làm biến ngoại sinh, tức biến giải thích nằm ngoài chuỗi log return FPT. Các biến này được chuẩn hóa trên Train. Ridge, XGBoost và GRU là ba phương pháp dùng đủ các cột 32 và 42 của từng nhánh. Trong mỗi cặp, siêu tham số được giữ cố định và trọng số được học lại theo dữ liệu đầu vào của từng cấu hình.
 
 ## 5. Thiết kế đánh giá
 
 Chia 85%/15% theo ngày mục tiêu, với 2.576 mẫu Train (07/08/2013–29/11/2023) và 455 mẫu Test (30/11/2023–30/09/2025). Mỗi dự báo dùng dữ liệu đến khi đóng cửa phiên liền trước ngày mục tiêu.
 
-1. **Chọn cấu hình trên Train.** `TimeSeriesSplit(n_splits=5, gap=1)` mở rộng tập học qua 430, 859, 1.288, 1.717 và 2.146 hàng. Mỗi lượt chừa một hàng giữa tập học và 429 hàng kiểm định. Mọi tham số chuẩn hóa được tính từ dữ liệu huấn luyện của lượt đó. Chọn theo RMSE log return trung bình nhỏ nhất.
-2. **Chấm Test.** Huấn luyện cấu hình đã chọn trên toàn bộ Train và giữ nguyên tham số khi dự báo Test. ARIMA và SARIMAX cập nhật trạng thái bằng kết quả phiên sau khi đã phát dự báo của phiên đó. GRU lấy cửa sổ kết thúc tại phiên phát dự báo và giữ nguyên trọng số.
-3. **Tạo dự báo sau snapshot.** Sau khi lưu điểm Test, học lại ARIMA được CV chọn trên toàn bộ phiên có nhãn. Bản học lại nằm riêng với chín bản dùng để đánh giá. [Kế hoạch](../reports/experiment_plan.json) · [Ranh giới từng lượt CV](../reports/training_summary.json) · [Dự báo sau phiên 30/09/2025](../reports/latest_prediction.json)
+1. **Cố định cách so sánh từ Train.** `TimeSeriesSplit(n_splits=5, gap=1)` mở rộng tập học qua 430, 859, 1.288, 1.717 và 2.146 hàng. Mỗi lượt chừa một hàng giữa tập học và 429 hàng kiểm định. Lấy RMSE log return trung bình nhỏ nhất để chọn siêu tham số và độ dài cửa sổ ở Nhánh 1, rồi dùng cùng thiết lập cho cấu hình tương ứng ở Nhánh 2. Mọi tham số chuẩn hóa được tính lại từ phần học của từng lượt và từng cấu hình.
+2. **Chọn mô hình dự báo và chấm Test.** Xếp hạng các cấu hình trong bảng chính bằng RMSE log return trung bình trên năm lượt CV. Huấn luyện từng cấu hình trên toàn bộ Train và giữ nguyên tham số trong Test. ARIMA và SARIMAX cập nhật trạng thái khi có kết quả thực tế, sau khi đã phát dự báo cho phiên đó. GRU lấy cửa sổ kết thúc tại phiên phát dự báo và giữ nguyên trọng số.
+3. **Tạo dự báo sau snapshot.** Sau khi lưu điểm Test, huấn luyện lại mô hình được CV chọn trên toàn bộ phiên có nhãn. Tệp này được lưu riêng để dự báo sau phiên cuối. [Kế hoạch](../reports/experiment_plan.json) · [Ranh giới từng lượt CV](../reports/training_summary.json) · [Dự báo sau phiên 30/09/2025](../reports/latest_prediction.json)
 
 Các độ đo giá dùng đủ 455 phiên. Các độ đo hướng dùng 440 phiên đổi giá.
 
@@ -166,27 +165,31 @@ Các độ đo giá dùng đủ 455 phiên. Các độ đo hướng dùng 440 ph
 
 Tệp kết quả giữ thêm MAE/RMSE log return, MAPE giá và dung sai ±0,5% và ±2%. MAE/RMSE thích hợp hơn MAPE cho log return vì mục tiêu có thể bằng hoặc gần 0. [Đủ độ đo](../reports/all_test_metrics.csv) · [Ứng viên CV](../reports/cv_candidate_summary.csv) · [Kết quả từng lượt CV](../reports/cv_fold_metrics.csv)
 
-## 6. Kết quả ba thí nghiệm
+## 6. Kết quả hai nhánh
 
-### 6.1. Thí nghiệm 1 — Năm phương pháp trên dữ liệu giá
+### 6.1. Đối sánh chính giữa hai nhánh
 
-MAE và RMSE giá tính bằng nghìn VND/cổ phiếu. In đậm đánh dấu kết quả tốt nhất theo từng cột.
+MAE giá tính bằng nghìn VND/cổ phiếu trên 455 phiên. Độ đúng hướng tính trên 440 phiên đổi giá. Chênh lệch lấy Nhánh 2 trừ Nhánh 1, do đó giá trị dương ở cột độ đúng hướng là cải thiện, còn giá trị dương ở cột MAE là sai số tăng.
 
-| Mô hình | CV RMSE log return ↓ | Test MAE giá ↓ | Test RMSE giá ↓ | Đúng hướng ↑ | Dung sai ±1% ↑ |
-|---|---:|---:|---:|---:|---:|
-| Last-Close | 0,015890 ± 0,002139 | **1,1097** | 1,5623 | 0,00% | 55,16% |
-| Ridge | 0,016166 ± 0,002189 | 1,1229 | 1,5794 | 48,41% | 54,73% |
-| XGBoost (32 biến) | 0,016390 ± 0,002035 | 1,1100 | **1,5610** | **52,95%** | **55,60%** |
-| ARIMA(0,0,0) | **0,015860 ± 0,002130** | 1,1106 | 1,5636 | 52,27% | 55,16% |
-| GRU (60 phiên) | 0,016054 ± 0,002182 | 1,1114 | 1,5618 | 49,77% | 55,16% |
+| Phương pháp | Đúng hướng N1 | Đúng hướng N2 | Chênh lệch (điểm %) | MAE giá N1 | MAE giá N2 | Chênh lệch MAE |
+|---|---:|---:|---:|---:|---:|---:|
+| Last-Close (mốc chung) | 0,00% | 0,00% | 0,00 | 1,1097 | 1,1097 | 0,0000 |
+| Ridge | 48,41% | 47,27% | −1,14 | 1,1229 | 1,1517 | +0,0288 |
+| XGBoost | 52,95% | 52,95% | 0,00 | 1,1100 | 1,1167 | +0,0067 |
+| GRU (60 phiên) | 49,77% | 49,32% | −0,45 | 1,1114 | 1,1159 | +0,0045 |
+| ARIMA / SARIMAX | 52,27% | 52,27% | 0,00 | 1,1106 | 1,2753 | +0,1647 |
 
-ARIMA(0,0,0) học một log return dương cố định từ Train. Độ đúng hướng 52,27% của ARIMA chính là tỷ lệ 230 phiên tăng trong 440 phiên Test đổi giá. Đó là mức tham chiếu để đọc kết quả hướng của các cấu hình khác. Last-Close luôn trả giá phiên trước, nên sai số giá có thể nhỏ dù tỷ lệ đúng hướng bằng 0% trên những phiên thực tế đổi giá. [Bảng đối sánh đầy đủ](../reports/main_benchmark.csv)
+Điểm tổng hợp bằng nhau vẫn có thể che những thay đổi ở từng phiên. XGBoost đúng 233/440 phiên ở cả hai nhánh. Khi thêm dữ liệu, mô hình đúng thêm 18 phiên từng bị dự báo sai và sai thêm 18 phiên từng được dự báo đúng. ARIMA và SARIMAX đều dự báo tăng ở cả 455 phiên, nên cùng đúng 230/440 phiên đổi giá. Tuy cùng dấu, biên độ SARIMAX ước lượng khác, khiến MAE giá tăng 0,1647 nghìn VND/cổ phiếu. [Bảng theo cặp](../reports/branch_comparison.csv) · [Dự báo từng phiên](../reports/test_predictions.csv) · [Biểu đồ ARIMA/SARIMAX](../figures/statistical_extension_prices.png)
+
+Ridge mất ròng 5 phiên đúng hướng khi chuyển sang Nhánh 2, GRU mất ròng 2 phiên. RMSE log return trên Test cũng tăng ở mọi cặp. Ví dụ, Ridge tăng từ 0,017204 lên 0,017495, còn GRU tăng từ 0,017052 lên 0,017115. Last-Close trả về giá hôm nay ở mọi phiên. Cách này cho sai số giá trung bình thấp dù đúng hướng bằng 0% trên các phiên có thay đổi. [Bảng chính đủ độ đo](../reports/main_benchmark.csv)
+
+![So sánh điểm CV, sai số giá và độ đúng hướng giữa hai nhánh](../figures/main_benchmark_metrics.png)
 
 Mỗi điểm là một dự báo một bước có giá phiên trước làm mốc. Vì vậy, các đường dự báo thường sát nhau trên thang giá. Dùng MAE và RMSE trong bảng để so độ lệch, và dùng tỷ lệ đúng hướng để xem mô hình có nhận ra chiều biến động hay không.
 
 ![Giá thực tế và dự báo, toàn Test và 80 phiên cuối](../figures/main_benchmark_prices.png)
 
-### 6.2. Thí nghiệm 2 — Dữ liệu bổ trợ
+### 6.2. Phân tích bổ sung — XGBoost với 38 biến
 
 | Đầu vào XGBoost | Test RMSE log return ↓ | Test MAE giá ↓ | Số phiên đúng hướng / 440 | Đúng hướng ↑ |
 |---|---:|---:|---:|---:|
@@ -198,28 +201,28 @@ Ba cấu hình dùng cùng siêu tham số học trên bộ 32 biến. Bộ 38 d
 
 ![XGBoost theo ba cấp dữ liệu](../figures/ablation_metrics.png)
 
-**Đối sánh thống kê**. ARIMA và SARIMAX cùng chọn bậc (0,0,0). Thêm 10 biến bổ trợ trong SARIMAX làm RMSE giá tăng từ 1,5636 lên 1,7415 nghìn VND/cổ phiếu. Hai cấu hình đều đúng hướng 52,27%, nhưng có thể đoán đúng các phiên khác nhau. [Kết quả ARIMA/SARIMAX](../reports/statistical_extension.csv) · [Biểu đồ giá](../figures/statistical_extension_prices.png)
-
-### 6.3. Thí nghiệm 3 — Cửa sổ GRU
+### 6.3. Phân tích bổ sung — Cửa sổ GRU
 
 | Cửa sổ | CV RMSE log return ↓ | Test MAE giá ↓ | Đúng hướng ↑ | Dung sai ±1% ↑ |
 |---|---:|---:|---:|---:|
 | 20 phiên | 0,016068 ± 0,002157 | 1,1131 | 49,09% | **56,26%** |
 | 60 phiên | **0,016054 ± 0,002182** | **1,1114** | **49,77%** | 55,16% |
 
-CV chọn cửa sổ 60 phiên với chênh lệch RMSE log return trung bình khoảng 0,000014. Cửa sổ 20 phiên có tỷ lệ trong dung sai ±1% cao hơn trên Test. Hai cấu hình dùng cùng kiến trúc, seed và số lượt học. [Kết quả đầy đủ](../reports/lookback.csv)
+CV trên Nhánh 1 chọn cửa sổ 60 phiên với chênh lệch RMSE log return trung bình khoảng 0,000014. Hai nhánh dùng cửa sổ 60 phiên cho đối sánh chính. Ở Nhánh 1, cửa sổ 20 phiên có tỷ lệ trong dung sai ±1% cao hơn trên Test. Hai cửa sổ dùng cùng kiến trúc, seed và số lượt học. [Kết quả cửa sổ trên Nhánh 1](../reports/lookback.csv)
 
 ![Khảo sát cửa sổ GRU](../figures/lookback_metrics.png)
 
-Có 9 cấu hình Test duy nhất sau khi gộp các dòng được dùng lại giữa các thí nghiệm. Thư mục mô hình gồm 9 bản học trên Train để đánh giá và 1 bản học lại để dự báo. [Danh mục cấu hình đánh giá](../reports/evaluation_manifest.json)
+Đối sánh chính có 9 cấu hình duy nhất, gồm một Last-Close dùng chung và bốn cặp. XGBoost 38 biến và GRU 20 phiên bổ sung hai cấu hình Test, nâng tổng số lên 11. Bản ARIMA học lại trên toàn bộ dữ liệu có nhãn ước lượng giá đóng cửa phiên kế tiếp là 82,6189 nghìn VND/cổ phiếu, tăng 0,0956% từ mức 82,5400 ở cuối ngày 30/09/2025. Bản này minh họa đầu ra sau mốc dữ liệu. [Danh mục cấu hình đánh giá](../reports/evaluation_manifest.json) · [Dự báo phiên kế tiếp](../reports/latest_prediction.json)
 
 ## 7. Giải thích mô hình và phân tích lỗi
 
 ### 7.1. Permutation Importance
 
-Với XGBoost 32 biến đã học trên Train, xáo trộn riêng từng cột Test 10 lần rồi đo mức tăng RMSE log return. Mức tăng lớn cho thấy dự báo của mô hình phụ thuộc nhiều hơn vào cột đó trong phép thử. Điểm âm nghĩa là sai số giảm sau khi xáo trộn. Ba cột đứng đầu là `ema_10_ratio`, `macd_ratio` và `return_5d`. [Bảng kết quả](../reports/permutation_importance.csv)
+Với XGBoost của mỗi nhánh đã học trên Train, xáo trộn riêng từng cột Test 10 lần rồi đo mức tăng RMSE log return. Mức tăng lớn cho thấy dự báo của mô hình phụ thuộc nhiều hơn vào cột đó trong phép thử. Điểm âm nghĩa là sai số giảm sau khi xáo trộn. Cả hai nhánh có cùng ba cột đứng đầu là `ema_10_ratio`, `macd_ratio` và `return_5d`. Ở Nhánh 2, lợi nhuận VN-Index một phiên đứng thứ tư, với mức tăng RMSE log return trung bình khoảng 0,0000207. Thứ hạng này mô tả mức độ mô hình sử dụng tín hiệu trên Test. Chất lượng thêm cả nhóm biến được đánh giá riêng ở bảng đối sánh chính. [Kết quả Nhánh 1](../reports/permutation_importance.csv) · [Kết quả Nhánh 2](../reports/permutation_importance_financial.csv)
 
-![Permutation Importance](../figures/permutation_importance.png)
+![Permutation Importance của XGBoost Nhánh 1](../figures/permutation_importance.png)
+
+![Permutation Importance của XGBoost Nhánh 2](../figures/permutation_importance_financial.png)
 
 ### 7.2. Ba ca sai số giá lớn nhất
 
@@ -239,12 +242,12 @@ SHAP dùng 100 hàng Train làm dữ liệu nền và giải thích 150 dự bá
 
 ![SHAP bổ trợ](../figures/appendix_shap.png)
 
-STL mô tả xu thế, dao động theo chu kỳ quy ước 5 phiên và phần dư trên log giá. Các thành phần này phục vụ phân tích mô tả.
+STL mô tả xu thế, dao động theo chu kỳ quy ước 5 phiên và phần dư trên log giá. Chu kỳ quy ước phục vụ khảo sát. Kiểm tra giá trị dự báo của mùa vụ sẽ cần đánh giá một cấu hình mùa vụ trên log return qua các lượt kiểm định trong Train.
 
 ![STL bổ trợ](../figures/13_time_series_decomposition.png)
 ## Giới hạn nghiên cứu & Hướng phát triển
 
-- **Thiết kế.** Test hiện hành nằm trong giai đoạn từng khảo sát ở thiết kế trước. Để kiểm tra khả năng lặp lại của kết quả, cần cố định thiết kế trước khi chấm trên một giai đoạn mới. So sánh dự báo trực tiếp về giá với dự báo qua log return cần cùng mẫu và cùng cách chấm. Thí nghiệm thêm biến mô tả hiệu năng dự báo trong mẫu Test, không xác lập tác động nhân quả của từng chỉ tiêu.
+- **Thiết kế.** Test hiện hành nằm trong giai đoạn từng khảo sát ở thiết kế trước. Đánh giá trên một giai đoạn mới sẽ giúp kiểm tra khả năng lặp lại. Siêu tham số cố định giữa hai nhánh giúp đo ảnh hưởng của việc thêm biến trong cùng thiết lập. Một thí nghiệm tối ưu riêng từng nhánh sẽ trả lời một câu hỏi khác. Các chênh lệch cho biết hiệu năng dự báo trên mẫu Test này. Để đánh giá tác động nhân quả của từng biến cần một thiết kế nghiên cứu riêng.
 - **Dữ liệu.** Giá lưu đã điều chỉnh. Ngày khả dụng của báo cáo quý và dữ liệu năm phần lớn dựa trên độ trễ giả định, còn dữ liệu WDI có thể đã được hiệu chỉnh sau thời điểm dự báo. Ưu tiên thu thập ngày và phiên bản công bố thực để tái dựng đầu vào sát thời điểm lịch sử. Ba hàng OHLC bất nhất và một ngày FPT chưa khớp lịch chỉ số nằm trước mẫu huấn luyện.
 - **Độ ổn định.** GRU mới chạy với một seed và 12 lượt học. Permutation theo cột có thể phá thứ tự thời gian và chia phần đóng góp giữa các biến tương quan. Có thể thử thêm seed, độ dài cửa sổ và xáo trộn theo khối ở lần nghiên cứu kế tiếp.
 - **Phạm vi sử dụng.** Đây là thực nghiệm học thuật trên một mã cổ phiếu, không phải khuyến nghị đầu tư. Đánh giá hiệu quả giao dịch cần một mô phỏng riêng có phí, trượt giá và quy tắc ra quyết định.

@@ -2,11 +2,22 @@
 
 ## Mục tiêu và trạng thái hiện tại
 
-Thiết kế hiện hành: cutoff 30/09/2025; một mục tiêu next_log_return suy ra giá và hướng; năm phương pháp chính và ba thí nghiệm, CV 5 fold trong Train 85%, Test 15%. Nhật ký các thiết kế cũ bên dưới được giữ như lịch sử, không phải luồng chạy hiện tại.
+Thiết kế hiện hành: mốc 30/09/2025, một mục tiêu `next_log_return` để suy ra giá và hướng. Đối sánh Nhánh 1 (32 biến FPT) với Nhánh 2 (42 biến gồm cả dữ liệu bổ trợ). Dùng CV 5 lượt trên Train 85%, chấm một bước trên Test 15%. Các mục bên dưới ghi lại lịch sử thay đổi.
 
 **Quy ước từ người dùng ngày 19/11/2026:** Từ các đợt cập nhật sau, không chỉnh docs/PROPOSAL.md, docs/cs114_proposal.tex hoặc docs/cs114_proposal.pdf vì đã nộp giảng viên; chỉ chỉnh các file khác. Bản Proposal của đợt rút gọn này đã hoàn tất trước chỉ dẫn mới và được giữ nguyên.
 
 ## Checklist theo giai đoạn
+
+### Đối sánh hai nhánh trên toàn bộ phương pháp — 01/12/2026
+
+- [x] Kiểm tra trạng thái dự án và cấu hình cũ. Chốt Last-Close chung, Ridge/XGBoost/GRU theo cặp và ARIMA/SARIMAX cùng bậc không mùa vụ. Dùng cùng tập phiên cho các cặp. Giữ XGBoost 38 biến và cửa sổ GRU còn lại ở phần bổ sung.
+- [x] Cập nhật huấn luyện, bảng ghép cặp, biểu đồ và kiểm thử. Dùng thiết lập chọn từ CV của Nhánh 1 ở cả hai nhánh, rồi chọn bản dự báo từ 9 cấu hình chính bằng RMSE log return CV.
+- [x] Chạy lại pipeline và cập nhật báo cáo, cẩm nang, tài liệu nguồn và notebook. Có 70 lượt CV hội tụ, 11 cấu hình chấm Test và 12 tệp mô hình. Thêm Permutation Importance cho XGBoost 42 biến trên đúng các phiên Test. Kiểm thử `pytest` đạt 72/72.
+- [x] Dọn tài liệu khảo sát đã lỗi thời và kiểm chứng bản đóng gói trên `main`. Bỏ tài liệu tìm nguồn dài, các báo cáo kiểm định cũ và hai tệp dữ liệu ngành không dùng. Dọn 247 tệp tạm và cache (34,23 MiB).
+
+Tập chung có 2.576 mẫu Train và 455 mẫu Test, gồm 440 phiên đổi giá. Thêm 10 biến làm MAE giá tăng ở cả bốn cặp. Đúng hướng của Ridge giảm từ 48,41% xuống 47,27%, GRU từ 49,77% xuống 49,32%. XGBoost giữ 52,95%, cặp ARIMA/SARIMAX giữ 52,27%. ARIMA(0,0,0) vẫn có CV RMSE trung bình thấp nhất, khoảng 0,015860. Dữ liệu dùng huấn luyện và các tệp Proposal trùng bản trước.
+
+Kiểm chứng trong bản sao bằng kernel mới đạt 10/10 notebook. Đối chiếu 18 CSV ở dung sai tương đối `1e-10`, tuyệt đối `1e-12` và 9 JSON khớp nội dung. Bản mã huấn luyện cuối được chạy lại và tái lập kết quả. Nạp từng tệp mô hình để tái tạo đủ 5.005 dự báo ngoài mẫu của cả 11 cấu hình. Kiểm tra 156 liên kết cục bộ và xác nhận 72/72 bài kiểm thử đạt lần cuối.
 
 ### Rà soát trước khi đóng gói — 20/11/2026
 
@@ -75,7 +86,7 @@ Phát hiện đầu: World Bank có kho lạm phát tháng và dữ liệu GDP l
 
 Kiểm tra cuối đợt mở rộng: 63/63 tests đạt, CLI dựng ứng viên ngoại tuyến thành công, snapshot FPT verify đạt 4.671 hàng và hash giữ nguyên. 60 tệp được bảo vệ không đổi; 10 notebook hợp lệ; liên kết mới không hỏng; không có định danh tham khảo bị cấm trong các tệp sửa. Chứng cứ tại reports/history_extension_validation.json. Cẩm nang vẫn được Git theo dõi và sẽ công bố cùng tài liệu nguồn mới. Đang đóng gói và push main; không chỉnh Proposal.
 
-Hoàn tất đợt tìm và kiểm chứng: commit 96a725f đã push thành công lên origin/main. Đã dọn thư mục tìm kiếm tạm/cache sau khi lưu bằng chứng. 17 tệp nguồn được cấu hình giữ nguyên byte qua Git và đã đối chiếu SHA-256 giữa file local và blob Git. Cẩm nang công khai có trong commit. Giới hạn còn lại được nêu trong docs/DU_LIEU_TU_2007.md và audit.json; không tuyên bố bộ 43 biến đã đầy đủ từ 2007. Nhật ký xác nhận này được đồng bộ bằng commit tiếp theo.
+Hoàn tất đợt tìm và kiểm chứng tại commit `96a725f`. Đã dọn thư mục tìm kiếm tạm/cache sau khi lưu bằng chứng. 17 tệp nguồn được cấu hình giữ nguyên byte qua Git và đã đối chiếu SHA-256 giữa file local và blob Git. Các giới hạn ở thời điểm khảo sát được ghi trong `data/research/history_2007/audit.json`.
 
 ### Cập nhật hướng dẫn dữ liệu và chia sẻ cẩm nang — 19/11/2026
 

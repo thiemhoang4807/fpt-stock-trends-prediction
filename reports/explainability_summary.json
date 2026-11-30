@@ -1,5 +1,9 @@
 {
   "explained_model": "xgboost_price",
+  "permutation_models": [
+    "xgboost_price",
+    "xgboost_financial"
+  ],
   "fit_scope": "Train only; frozen parameters during Test",
   "permutation_metric": "increase in Test log-return RMSE",
   "repeats": 10,
