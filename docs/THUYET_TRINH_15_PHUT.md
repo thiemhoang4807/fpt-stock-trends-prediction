@@ -1,6 +1,6 @@
 # Kịch bản bảo vệ CS114 trong 15 phút
 
-Mười slide chính dùng 14 phút 25 giây. Giữ 35 giây để chuyển người hoặc dừng lại ở một câu hỏi ngắn. Mở sẵn slide, bảng kết quả và biểu đồ giá. Dùng báo cáo và notebook khi giảng viên muốn kiểm tra cách tính hoặc một phiên cụ thể. [Báo cáo thực nghiệm](REPORT.md) · [Notebook chạy toàn bộ](../notebooks/00_RUN_ALL.ipynb)
+Mười slide chính dùng 14 phút 25 giây. Giữ 35 giây để chuyển người hoặc dừng lại ở một câu hỏi ngắn. Mở sẵn slide, bảng kết quả và biểu đồ giá. Dùng báo cáo và notebook khi giảng viên muốn kiểm tra cách tính hoặc một phiên cụ thể. [Slide PowerPoint](CS114_BAO_VE.pptx) · [Báo cáo thực nghiệm](REPORT.md) · [Notebook chạy toàn bộ](../notebooks/00_RUN_ALL.ipynb)
 
 | Thời gian | Người nói | Slide | Trọng tâm |
 |---|---|---:|---|
@@ -9,7 +9,7 @@ Mười slide chính dùng 14 phút 25 giây. Giữ 35 giây để chuyển ngư
 | 1:55–3:15 | Hoàng | 3 | 32 biến FPT và 10 biến bổ trợ |
 | 3:15–4:30 | Hoàng | 4 | Thời điểm khả dụng của dữ liệu |
 | 4:30–6:10 | Dũng | 5 | Chia theo thời gian và chọn mô hình qua CV |
-| 6:10–7:50 | Dũng | 6 | Học log return, quy đổi thành giá và xử lý biến bổ trợ |
+| 6:10–7:50 | Dũng | 6 | Quy đổi log return về giá và giới thiệu bốn cặp |
 | 7:50–9:00 | Dũng | 7 | MAE, RMSE, R² và cải thiện so với Last-Close |
 | 9:00–11:00 | Duy | 8 | Đọc bảng so sánh từng cặp |
 | 11:00–12:25 | Duy | 9 | Một phiên dự báo sai và cách đọc biểu đồ |
@@ -32,7 +32,7 @@ Mười slide chính dùng 14 phút 25 giây. Giữ 35 giây để chuyển ngư
 
 **5.** “Nhóm dùng 2.576 mẫu đầu để huấn luyện và 455 mẫu sau theo thời gian để đánh giá. Trong Train có năm lượt kiểm định mở rộng. Mỗi lượt dùng các phiên trước để học và các phiên sau để chấm. Nhóm chọn bằng MAE giá trong các lượt này, sau đó huấn luyện lại trên phần Train đầy đủ để chấm Test.”
 
-**6.** “Từ giá hiện tại 100 nghìn, nếu mô hình dự báo tỷ số giá bằng 1,01 thì dự báo cuối cùng là 101 nghìn. Máy học ước lượng log của tỷ số, rồi ta quy đổi lại để chấm trên giá. Cặp Huber giảm ảnh hưởng của sai số lớn khi học và thu dự báo về gần giá hôm nay. Ở Nhánh 2, nhóm bổ sung VN-Index của chính phiên đó khi cả hai giá đã quan sát được. Hai bản Huber giữ cùng thiết lập để xem thông tin bổ trợ thay đổi kết quả thế nào.”
+**6.** “Từ giá hiện tại 100 nghìn, nếu tỷ số giá dự báo là 1,01 thì giá dự báo là 101 nghìn. Mỗi mô hình ước lượng log của tỷ số rồi nhóm quy đổi về giá để chấm. Ridge, XGBoost và GRU nhận lần lượt 32 hoặc 42 biến, với cùng thiết lập cho hai cấu hình trong mỗi cặp. Cặp ARIMA/SARIMAX dùng chung bậc (1,0,0). SARIMAX đưa thêm 10 biến bổ trợ vào dự báo chuỗi log return.”
 
 **7.** “MAE trả lời câu hỏi trung bình dự báo lệch bao nhiêu tiền trên một cổ phiếu. RMSE nhạy hơn với những phiên dự báo sai nhiều. R² cho biết mô hình giảm bao nhiêu tổng bình phương sai số so với dự báo bằng giá trung bình của tập đánh giá. Mốc giá hôm trước thường sát giá hôm sau nên R² của Last-Close cũng có thể cao. Chênh lệch MAE so với Last-Close cho biết lượng cải thiện thực tế.”
 
@@ -40,17 +40,17 @@ Mười slide chính dùng 14 phút 25 giây. Giữ 35 giây để chuyển ngư
 
 ## Duy · Kết quả và kết luận
 
-**8.** “Last-Close đạt MAE **1,1097** và R² **0,98883** trên 455 phiên. Huber Nhánh 2 được chọn nhờ MAE **0,265568** trong Train CV, tốt hơn Huber Nhánh 1 ở 4/5 lượt. Trên Test, Huber Nhánh 1 có MAE **1,1061** và Nhánh 2 là **1,1166** nghìn đồng/cổ phiếu. Tức là thêm dữ liệu làm sai số của cặp Huber tăng trung bình khoảng **10,47 đồng/cổ phiếu** trên giai đoạn này.” Dừng lại ở bảng chính. Mở slide 11 nếu giảng viên hỏi các cặp còn lại, slide 12 nếu hỏi từng lượt CV. [Bảng hai nhánh](../reports/branch_comparison.csv)
+**8.** “Last-Close được chọn với MAE CV **0,266109**. ARIMA có điểm CV tốt nhất trong nhóm học tham số. Trên Test, Last-Close có MAE **1,109721**, còn XGBoost Nhánh 1 có MAE **1,109982** và dẫn đầu nhóm học tham số. Cột chênh lệch cho thấy Nhánh 2 tăng khoảng **29 đồng** với Ridge, **7 đồng** với XGBoost, **3 đồng** với GRU và **168 đồng/cổ phiếu** với ARIMA/SARIMAX.” Chỉ vào dòng tham chiếu dưới bảng để đối chiếu RMSE và R². Mở slide 11 khi cần giải thích cấu hình bổ sung và slide 12 khi cần giải thích các lượt CV. [Bảng hai nhánh](../reports/branch_comparison.csv)
 
-**9.** “Trên hình 15 phiên Test cuối, đường dự báo dùng giá phiên trước làm mốc nên thường ở sát đường thực tế. Ở một phiên khác trong Test, ngày **03/04/2025**, giá thật là **86,8508**, còn Huber Nhánh 2 dự báo **93,5169**. Chênh khoảng **6,6661 nghìn đồng/cổ phiếu**. Ca này giải thích vì sao nhìn hai đường giá sát nhau vẫn cần đọc MAE, RMSE và những lỗi lớn nhất.” Số ngày 03/04 nằm trong ô ca lỗi, ngoài cửa sổ 15 phiên cuối. [Dự báo từng phiên](../reports/test_predictions.csv) · [Ca sai số lớn](../reports/error_cases.csv)
+**9.** “Hình cho thấy giá thực và dự báo XGBoost của hai nhánh ở 15 phiên Test cuối. Các đường thường nằm gần nhau vì dự báo một bước có giá phiên trước làm mốc. Ở ngày **03/04/2025**, giá thật là **86,8508** còn Last-Close dự báo **93,3561**. Sai lệch khoảng **6,5054 nghìn đồng/cổ phiếu**. Phiên này minh họa một sai lệch lớn dù MAE chung của Last-Close thấp.” Chỉ vào ô ca lỗi để đọc số ngày 03/04, ngoài cửa sổ 15 phiên cuối. [Dự báo từng phiên](../reports/test_predictions.csv) · [Ca sai số lớn](../reports/error_cases.csv)
 
-**10.** “Trong giai đoạn này, thêm dữ liệu làm MAE Test tăng ở cả năm cặp. Huber Nhánh 1 có MAE Test thấp nhất và chỉ giảm khoảng **0,32%** so với giữ giá. Huber Nhánh 2 được chọn theo CV trước khi chấm Test ở phiên bản này. Nhóm giữ cả hai kết quả để thấy lợi thế trên dữ liệu phát triển có thể đổi khi sang giai đoạn khác.” Nêu hai giới hạn là ngày công bố quý/năm còn giả định và Test đã xuất hiện ở các phiên bản trước. Đề xuất cố định quy trình rồi kiểm tra trên một giai đoạn chưa từng dùng để chỉnh dự án.
+**10.** “Trên 455 phiên này, Nhánh 2 tăng MAE và RMSE, giảm R² ở cả bốn cặp. Last-Close dẫn đầu theo MAE CV và MAE Test. XGBoost Nhánh 1 dẫn đầu theo RMSE và R² trên Test.” Nêu hai giới hạn là ngày công bố quý/năm còn giả định và Test đã xuất hiện ở các phiên bản trước. Kết lời bằng bước kiểm chứng trên một giai đoạn chưa từng dùng để chỉnh dự án.
 
 ## Câu hỏi dự phòng
 
 **Vì sao R² gần 1 mà vẫn khó cải thiện?** R² giá dùng giá trung bình làm mốc. Một mô hình biết giá đóng cửa phiên trước thường có lợi thế rất lớn trước mức trung bình. Báo thêm MAE và mức cải thiện so với Last-Close để đo phần giá trị tăng thêm.
 
-**Vì sao giữ Nhánh 2 khi MAE Test cao hơn?** Hai nhánh lượng hóa tác động của việc thêm dữ liệu trên cùng ngày dự báo. Với Huber, CV và Test–hai giai đoạn khác nhau–cho kết quả trái chiều. Đó là bằng chứng nhóm cần xem xét trước khi kết luận về ích lợi của dữ liệu bổ trợ.
+**Vì sao giữ Nhánh 2 khi MAE Test cao hơn?** Nhánh 2 trực tiếp kiểm tra câu hỏi nghiên cứu về giá trị dự báo của 10 biến bổ trợ. Bốn cặp cho thấy sai số tăng ở mức khác nhau, từ 2,74 đến 167,85 đồng/cổ phiếu trên giai đoạn này.
 
 **Có rò rỉ dữ liệu không?** Đặc trưng chỉ lấy đến phiên hiện tại, phép chuẩn hóa và lựa chọn cấu hình nằm trong Train, các cửa sổ kiểm định tôn trọng thứ tự thời gian. Giả định ngày công bố và phiên bản lịch sử của dữ liệu nguồn vẫn là giới hạn của đối sánh.
 

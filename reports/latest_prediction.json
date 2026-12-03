@@ -2,9 +2,9 @@
   "as_of_session": "2025-09-30",
   "prediction_target": "next observed trading session",
   "price_unit": "thousand VND per share",
-  "model": "Huber hiệu chỉnh",
-  "feature_level": "financial_42",
+  "model": "Last-Close Baseline",
+  "feature_level": "price_32",
   "current_close": 82.54,
-  "predicted_next_log_return": 0.000498836131253535,
-  "predicted_next_close": 82.58118420550454
+  "predicted_next_log_return": 0.0,
+  "predicted_next_close": 82.54
 }

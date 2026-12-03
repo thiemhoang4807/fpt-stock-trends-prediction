@@ -1,9 +1,9 @@
 {
   "selected_model": {
-    "config_id": "huber_financial",
-    "model": "Huber hi\u1ec7u ch\u1ec9nh",
-    "feature_level": "financial_42",
-    "branch": "macro_fundamental"
+    "config_id": "last_close",
+    "model": "Last-Close Baseline",
+    "feature_level": "price_32",
+    "branch": "shared"
   },
   "main_model_ids": [
     "last_close",
@@ -14,15 +14,9 @@
     "gru_20",
     "gru_financial",
     "arima",
-    "sarimax",
-    "huber_price",
-    "huber_financial"
+    "sarimax"
   ],
   "branch_pairs": {
-    "last_close": [
-      "last_close",
-      "last_close"
-    ],
     "ridge": [
       "ridge",
       "ridge_financial"
@@ -38,10 +32,6 @@
     "arima": [
       "arima",
       "sarimax"
-    ],
-    "huber": [
-      "huber_price",
-      "huber_financial"
     ]
   },
   "split": {
@@ -55,8 +45,8 @@
     "test_rows": 455
   },
   "target": "next_log_return",
-  "artifact_count": 14,
-  "test_configurations": 13,
+  "artifact_count": 12,
+  "test_configurations": 11,
   "cv_folds": [
     {
       "fold": 1,

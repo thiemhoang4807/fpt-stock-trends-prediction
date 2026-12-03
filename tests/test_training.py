@@ -122,15 +122,13 @@ def test_main_choice_depends_only_on_cv():
                 "gru_financial",
                 "sarimax",
                 "xgboost_macro",
-                "huber_price",
-                "huber_financial",
             ],
-            cv_mae_mean=[0.03, 0.02, 0.04, 0.01, 0.06, 0.05, 0.04, 0.05, 0.03, 0.02, 0.001, 0.011, 0.009],
-            test_mae=list(range(13)),
+            cv_mae_mean=[0.008, 0.02, 0.04, 0.01, 0.06, 0.05, 0.04, 0.05, 0.03, 0.02, 0.001],
+            test_mae=list(range(11)),
         )
     )
     main, selected = train.select_main_ids(cv)
-    assert len(main) == 11 and "gru_60" in main and selected == "huber_financial"
+    assert len(main) == 9 and "gru_60" in main and selected == "last_close"
     assert "xgboost_macro" not in main and "gru_20" not in main
     cv["test_mae"] = -cv.test_mae
     assert train.select_main_ids(cv) == (main, selected)
@@ -141,11 +139,12 @@ def test_published_metrics_reconstruct_from_each_prediction():
     predictions = pd.read_csv(ROOT / "reports/test_predictions.csv")
     split = json.loads((ROOT / "reports/training_summary.json").read_text())["split"]
     expected_dates = predictions.loc[predictions.config_id.eq("last_close"), "target_date"].tolist()
+    assert split["train_rows"] == 2576
     assert len(expected_dates) == split["test_rows"] == 455
     assert expected_dates == sorted(set(expected_dates))
     assert expected_dates[0] == split["test_target_date_start"]
     assert expected_dates[-1] == split["test_target_date_end"]
-    assert len(metrics) == 13
+    assert len(metrics) == 11
     for row in metrics.itertuples():
         p = predictions.loc[predictions.config_id.eq(row.config_id)].copy()
         assert p.target_date.tolist() == expected_dates
@@ -175,8 +174,7 @@ def test_tables_artifacts_and_fixed_two_branch_design():
     groups = feature_groups()
     assert list(map(len, groups.values())) == [32, 38, 42]
     for name, count in [
-        ("main_benchmark", 11),
-        ("branch_comparison", 6),
+        ("branch_comparison", 4),
         ("ablation", 3),
         ("lookback", 2),
         ("statistical_extension", 2),
@@ -187,16 +185,15 @@ def test_tables_artifacts_and_fixed_two_branch_design():
     assert train.select_main_ids(cv) == (plan["main_ids"], plan["selected_id"])
     configurations = plan["selected_configurations"]
     pairs = plan["branch_pairs"]
-    assert set(pairs) == {"last_close", "ridge", "xgboost", "gru", "arima", "huber"}
-    assert pairs["last_close"] == ["last_close", "last_close"]
-    for family in ("ridge", "xgboost", "gru", "huber"):
+    assert list(pairs) == ["ridge", "xgboost", "gru", "arima"]
+    for family in ("ridge", "xgboost", "gru"):
         price, financial = pairs[family]
         assert configurations[price] == configurations[financial]
     assert configurations["xgboost_macro"] == configurations["xgboost_price"]
     assert configurations["arima"]["order"] == configurations["sarimax"]["order"]
     manifest = json.loads((ROOT / "reports/evaluation_manifest.json").read_text())
     by_config = {row["config_id"]: row for row in manifest}
-    for family in ("ridge", "xgboost", "gru", "huber"):
+    for family in ("ridge", "xgboost", "gru"):
         price, financial = pairs[family]
         assert by_config[price]["feature_columns"] == groups["price_32"]
         assert by_config[financial]["feature_columns"] == groups["financial_42"]
@@ -204,15 +201,17 @@ def test_tables_artifacts_and_fixed_two_branch_design():
     assert by_config["arima"]["feature_columns"] == []
     assert by_config["sarimax"]["feature_columns"] == MODEL_SUPPLEMENTAL_COLUMNS
     comparison = pd.read_csv(ROOT / "reports/branch_comparison.csv")
+    assert comparison.comparison_family.tolist() == list(pairs)
     metrics = pd.read_csv(ROOT / "reports/all_test_metrics.csv").set_index("config_id")
     for row in comparison.itertuples():
         assert [row.config_id_price, row.config_id_financial] == pairs[row.comparison_family]
         for branch in ("price", "financial"):
             config = getattr(row, f"config_id_{branch}")
-            for measure in ("mae", "cv_mae_mean", "r2", "mae_skill_percent"):
+            for measure in ("mae", "rmse", "r2"):
                 assert getattr(row, f"{measure}_{branch}") == pytest.approx(metrics.loc[config, measure])
+        assert row.mae_delta_vnd == pytest.approx(1000 * (row.mae_financial - row.mae_price))
     assert {p.stem for p in (ROOT / "models/evaluation").glob("*.joblib")} == set(by_config)
-    assert len(by_config) == 13
+    assert len(by_config) == 11
     assert not (ROOT / "models/best_classifier.joblib").exists()
     assert set(pd.read_csv(ROOT / "reports/cv_fold_metrics.csv").fold) == set(
         range(1, 6)

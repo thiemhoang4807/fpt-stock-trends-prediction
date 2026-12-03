@@ -60,8 +60,6 @@ Last-Close dùng giá đóng cửa làm mốc chung. ARIMA học từ chuỗi lo
 
 Giá VN-Index, USD/VND và vàng được dùng sau một ngày lịch, tối đa 10 ngày từ lúc khả dụng. Báo cáo tài chính dùng theo giả định cuối quý cộng 45 ngày, giữ tối đa 150 ngày. CPI và GDP dùng theo giả định cuối năm cộng 180 ngày, giữ tối đa 550 ngày. Ví dụ số 2024 dùng từ phiên 30/06/2025 theo quy tắc này. Ghép lùi theo thời điểm khả dụng. Số CPI 3,6211 được hiểu là 3,6211%. Các ngày công bố và phiên bản số liệu lịch sử chưa xác minh đầy đủ.
 
-Riêng cặp Huber, Nhánh 2 thay hai đặc trưng VN-Index bằng lợi nhuận log và độ biến động 20 phiên tính đến **đúng phiên đầu vào**. Điểm phát dự báo là sau khi đã có mức đóng cửa của cả FPT và VN-Index. Thiếu mốc VN-Index tương ứng thì chương trình báo lỗi. Tỷ giá, vàng và các biến quý/năm tiếp tục dùng quy tắc khả dụng ở trên.
-
 Các đặc trưng kỹ thuật được giải thích bằng công thức và ví dụ riêng. [EDA và đặc trưng](../docs/EDA_VA_DAC_TRUNG.md)
 
 ## 4. Kiểm tra độ phủ và tái lập

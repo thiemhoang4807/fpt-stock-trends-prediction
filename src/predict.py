@@ -8,7 +8,6 @@ from pathlib import Path
 
 import joblib
 from metrics import restore_price
-from price_refinement import predict_refinement
 from sequence_models import predict_sequence_artifact, predict_statistical_artifact
 from features import build_feature_table, load_price_data
 from prepare import merge_supplemental
@@ -46,8 +45,6 @@ def predict_latest(
 
     def forecast(artifact):
         kind = artifact.get("model_kind", "tabular")
-        if kind == "robust_price":
-            return float(predict_refinement(artifact, latest)[0])
         if kind == "sequence":
             return float(predict_sequence_artifact(artifact, table)[0])
         if kind == "statistical":

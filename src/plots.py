@@ -1,6 +1,7 @@
 """Draw the experiment figures from one-session forecasts or saved report tables."""
 
 from pathlib import Path
+import json
 
 import matplotlib
 
@@ -23,12 +24,11 @@ FEATURE_LABELS = {
     "financial_42": "42 biến (+ tài chính)",
 }
 FAMILY_LABELS = {
-    "last_close": "Last-Close",
     "ridge": "Ridge",
     "xgboost": "XGBoost",
-    "arima": "ARIMA / SARIMAX",
     "gru": "GRU",
-    "huber": "Huber hiệu chỉnh",
+    "arima": "ARIMA / SARIMAX",
+    "last_close": "Last-Close",
 }
 BRANCH_STYLES = {
     "price_only": ("Nhánh 1 (dữ liệu FPT)", "#0072b2", "--"),
@@ -53,7 +53,7 @@ def _format_dates(ax):
 def _benchmark_prices(frame, curves, figures_dir):
     families = list(FAMILY_LABELS)
     fig, axes = plt.subplots(
-        len(families), 2, figsize=(12.5, 12), sharex="col", layout="constrained"
+        len(families), 2, figsize=(12.5, 10.5), sharex="col", layout="constrained"
     )
     fig.suptitle("Giá thực tế và giá dự báo của hai nhánh", weight="bold", fontsize=15)
     baseline = curves[frame.loc[frame.branch.eq("shared"), "config_id"].item()]
@@ -99,36 +99,36 @@ def _benchmark_metrics(frame, figures_dir):
     fig.suptitle(EXPERIMENT_TITLES["main_benchmark"], weight="bold", fontsize=15)
     y = np.arange(len(FAMILY_LABELS))
     positions = dict(zip(FAMILY_LABELS, y))
-    measures = [
-        ("cv_mae_mean", 1, "MAE giá trung bình qua CV ↓", "Nghìn VND/cổ phiếu", 4),
-        ("mae", 1, "MAE giá trên Test ↓", "Nghìn VND/cổ phiếu", 4),
-        (
-            "rmse",
-            1,
-            "RMSE giá trên Test ↓",
-            "Nghìn VND/cổ phiếu",
-            4,
-        ),
-    ]
     offsets = {"price_only": -0.17, "macro_fundamental": 0.17, "shared": 0}
-    for ax, (column, multiplier, title, unit, places) in zip(axes, measures):
+    for ax, (column, title) in zip(axes[:2], (("mae", "MAE"), ("rmse", "RMSE"))):
         for branch, (label, color, _) in BRANCH_STYLES.items():
             part = frame.loc[frame.branch.eq(branch)]
             bars = ax.barh(
                 part.comparison_family.map(positions) + offsets[branch],
-                part[column] * multiplier,
+                part[column],
                 height=0.28,
                 color=color,
                 label=label,
             )
-            ax.bar_label(bars, fmt=f"%.{places}f", padding=4, fontsize=8)
+            ax.bar_label(bars, fmt="%.4f", padding=4, fontsize=8)
+        ax.set_title(f"{title} giá trên Test ↓", fontsize=11)
+        ax.set_xlabel("Nghìn VND/cổ phiếu", fontsize=9)
+        ax.set_xlim(0, frame[column].max() * 1.24)
+
+    paired_mae = frame.pivot(index="comparison_family", columns="branch", values="mae")
+    delta = 1000 * (paired_mae["macro_fundamental"] - paired_mae["price_only"])
+    delta = delta.dropna()
+    bars = axes[2].barh(delta.index.map(positions), delta, height=0.4, color="#68707d")
+    axes[2].bar_label(bars, fmt="%+.2f", padding=4, fontsize=8)
+    axes[2].axvline(0, color=ACTUAL_COLOR, lw=0.8)
+    axes[2].margins(x=0.24)
+    axes[2].set_title("Chênh lệch MAE trên Test · N2 − N1", fontsize=11)
+    axes[2].set_xlabel("VND/cổ phiếu", fontsize=9)
+    for ax in axes:
         ax.set_yticks(y, FAMILY_LABELS.values(), fontsize=9)
-        ax.invert_yaxis()
-        ax.set_title(title, fontsize=11)
-        ax.set_xlabel(unit, fontsize=9)
+        ax.set_ylim(y[-1] + 0.6, -0.6)
         ax.set_axisbelow(True)
         ax.grid(axis="x", alpha=0.2)
-        ax.set_xlim(0, frame[column].max() * multiplier * 1.24)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside lower center", ncol=3)
     fig.savefig(figures_dir / "main_benchmark_metrics.png", dpi=190)
@@ -238,12 +238,15 @@ def draw_experiments(metrics, predictions, experiments, figures_dir):
 
 if __name__ == "__main__":
     reports = ROOT / "reports"
+    summary = json.loads((reports / "training_summary.json").read_text(encoding="utf-8"))
+    experiments = {"main_benchmark": summary["main_model_ids"]}
+    experiments.update(
+        (name, pd.read_csv(reports / f"{name}.csv").config_id.tolist())
+        for name in ("ablation", "statistical_extension", "lookback")
+    )
     draw_experiments(
         pd.read_csv(reports / "all_test_metrics.csv"),
         pd.read_csv(reports / "test_predictions.csv"),
-        {
-            name: pd.read_csv(reports / f"{name}.csv").config_id.tolist()
-            for name in EXPERIMENT_TITLES
-        },
+        experiments,
         ROOT / "figures",
     )

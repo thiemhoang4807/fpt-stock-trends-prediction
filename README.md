@@ -4,9 +4,9 @@
 
 ## Kết quả chính
 
-- Last-Close đạt **MAE 1,1097 nghìn đồng/cổ phiếu** và **R² 0,9888** trên 455 phiên Test. Đây là mốc trực tiếp để đo phần giá trị tăng thêm khi đã biết giá phiên trước.
-- **Huber Nhánh 2 được chọn qua CV.** MAE trung bình là 0,265568, thấp hơn Huber Nhánh 1 khoảng 0,17%. Trên Test, MAE của cặp này tăng từ 1,1061 lên 1,1166 nghìn đồng/cổ phiếu khi thêm dữ liệu.
-- **Huber Nhánh 1 có MAE Test thấp nhất**, giảm 0,32% so với Last-Close. Cả năm cặp mở rộng đều có MAE Test cao hơn bản chỉ dùng FPT.
+- **Last-Close được chọn qua CV** với MAE trung bình 0,266109 nghìn đồng/cổ phiếu. Trong các cấu hình có tham số học từ dữ liệu, **ARIMA(1,0,0)** có MAE CV thấp nhất, ở mức 0,266401.
+- **Last-Close có MAE Test thấp nhất**, 1,109721 nghìn đồng/cổ phiếu. XGBoost Nhánh 1 có MAE Test thấp nhất trong các cấu hình có tham số học từ dữ liệu, 1,109982, đồng thời đạt RMSE thấp nhất và R² cao nhất trên Test.
+- Trên cùng **455 phiên Test**, Nhánh 2 có MAE cao hơn ở cả bốn cặp. Mức tăng từ **2,74 đồng/cổ phiếu với GRU** đến **167,85 đồng/cổ phiếu với ARIMA/SARIMAX**.
 
 ## Bài toán
 
@@ -22,7 +22,7 @@ Sau phiên `t`, hệ thống dự báo **giá đóng cửa FPT ở phiên giao d
 | CPI và GDP năm, World Bank WDI | 20 quan sát mỗi biến, 2005–2024 | Thêm lạm phát cả năm theo % và GDP danh nghĩa theo USD. |
 | Kết quả kinh doanh quý FPT, Vietcap qua vnstock | 50 quý dùng trong nghiên cứu, 2013Q1–2025Q2 | Thêm doanh thu thuần, lợi nhuận gộp, EBIT và lợi nhuận sau thuế của cổ đông công ty mẹ. |
 
-**Nhánh 1** dùng 32 biến FPT gồm 5 cột giá và khối lượng, 23 chỉ báo kỹ thuật và 4 đặc trưng nến. **Nhánh 2** thêm 6 biến thị trường/vĩ mô và 4 chỉ tiêu tài chính quý, thành 42 biến. Trong đối sánh chuẩn, nguồn ngày dùng sau một ngày lịch. Cặp Huber dùng VN-Index từ cuối phiên đầu vào. Các nguồn quý và năm có độ trễ giả định 45 và 180 ngày sau cuối kỳ. [Nguồn và cách xử lý](data/README.md) · [EDA và công thức đặc trưng](docs/EDA_VA_DAC_TRUNG.md)
+**Nhánh 1** dùng 32 biến FPT gồm 5 cột giá và khối lượng, 23 chỉ báo kỹ thuật và 4 đặc trưng nến. **Nhánh 2** thêm 6 biến thị trường/vĩ mô và 4 chỉ tiêu tài chính quý, thành 42 biến. VN-Index, tỷ giá và giá vàng được dùng sau một ngày lịch. Các nguồn quý và năm có độ trễ giả định 45 và 180 ngày sau cuối kỳ. [Nguồn và cách xử lý](data/README.md) · [EDA và công thức đặc trưng](docs/EDA_VA_DAC_TRUNG.md)
 
 ## Thiết kế thực nghiệm
 
@@ -30,25 +30,24 @@ Các cấu hình dùng cùng **3.031 nhãn từ 07/08/2013 đến 30/09/2025**, 
 
 - **Ridge, XGBoost và GRU** chạy trên cả 32 và 42 biến. Chọn siêu tham số theo MAE giá trong `TimeSeriesSplit(n_splits=5, gap=1)` trên Train Nhánh 1 rồi áp dụng cùng thiết lập cho Nhánh 2.
 - **Last-Close** là mốc chung dùng giá hiện tại. Cặp **ARIMA/SARIMAX** dùng cùng bậc và tắt mùa vụ. ARIMA nhận chuỗi log return FPT. SARIMAX nhận chuỗi đó cùng 10 biến bổ trợ.
-- **Huber** dùng mất mát bền vững trước giá trị cực đoan và thu mức log return dự báo về gần mốc Last-Close. Huber Nhánh 2 dùng VN-Index phiên hiện tại khi cả hai giá đã quan sát được. [Chi tiết về Huber và thời điểm dữ liệu](docs/REPORT.md#41-cặp-huber-dùng-dữ-liệu-đã-biết-khi-thị-trường-đóng-cửa)
 - MAE giá trung bình qua năm lượt CV quyết định cấu hình dùng để dự báo sau snapshot. Test dùng 455 phiên lịch sử đã xuất hiện ở các phiên bản trước. Kết quả mô tả đối sánh trên giai đoạn đó.
 
 ## Bảng đối sánh chính
 
-N1 và N2 được chấm trên cùng 455 phiên Test. MAE dùng đơn vị nghìn đồng/cổ phiếu.
+N1 và N2 được chấm trên cùng 455 phiên Test. MAE và RMSE tính bằng nghìn đồng/cổ phiếu. Chênh lệch bằng `(MAE N2 − MAE N1) × 1.000`, tính bằng đồng/cổ phiếu. Số dương biểu thị sai số tăng ở Nhánh 2.
 
-| Phương pháp | MAE N1 ↓ | MAE N2 ↓ | R² N1 ↑ | R² N2 ↑ |
-| --- | ---: | ---: | ---: | ---: |
-| Last-Close (mốc chung) | 1,1097 | 1,1097 | 0,9888 | 0,9888 |
-| Ridge | 1,1229 | 1,1517 | 0,9886 | 0,9882 |
-| XGBoost | 1,1100 | 1,1167 | 0,9888 | 0,9887 |
-| GRU (20 phiên) | 1,1131 | 1,1158 | 0,9888 | 0,9887 |
-| ARIMA / SARIMAX | 1,1105 | 1,2783 | 0,9888 | 0,9861 |
-| Huber hiệu chỉnh | 1,1061 | 1,1166 | 0,9889 | 0,9888 |
+| Phương pháp | MAE N1 ↓ | MAE N2 ↓ | RMSE N1 ↓ | RMSE N2 ↓ | R² N1 ↑ | R² N2 ↑ | ΔMAE (đồng/cổ phiếu) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ridge | 1,1229 | 1,1517 | 1,5794 | 1,6049 | 0,98858 | 0,98821 | +28,78 |
+| XGBoost | 1,1100 | 1,1167 | 1,5610 | 1,5730 | 0,98885 | 0,98868 | +6,74 |
+| GRU (20 phiên) | 1,1131 | 1,1158 | 1,5624 | 1,5706 | 0,98883 | 0,98871 | +2,74 |
+| ARIMA / SARIMAX | 1,1105 | 1,2783 | 1,5644 | 1,7452 | 0,98880 | 0,98606 | +167,85 |
 
-![MAE giá trong CV, MAE và RMSE giá trên Test](figures/main_benchmark_metrics.png)
+**Tham chiếu Last-Close trên Test** · MAE **1,1097**, RMSE **1,5623**, R² **0,98883**.
 
-[Báo cáo thực nghiệm](docs/REPORT.md) · [So sánh hai nhánh](reports/branch_comparison.csv) · [Đủ 13 cấu hình Test](reports/all_test_metrics.csv) · [Biểu đồ giá và phần phóng to](figures/main_benchmark_prices.png)
+![MAE, RMSE và chênh lệch MAE trên Test](figures/main_benchmark_metrics.png)
+
+[Báo cáo thực nghiệm và phụ lục](docs/REPORT.md) · [So sánh hai nhánh](reports/branch_comparison.csv) · [Đủ 11 cấu hình Test](reports/all_test_metrics.csv) · [Biểu đồ giá và phần phóng to](figures/main_benchmark_prices.png)
 
 ## Tái lập kết quả
 
@@ -70,14 +69,14 @@ python -m pytest -q
 
 - Chạy theo ô bằng [00_RUN_ALL.ipynb](notebooks/00_RUN_ALL.ipynb) hoặc [các notebook theo từng bước](notebooks/README.md). Notebook gọi cùng mã trong `src/`.
 - Dựng lại biểu đồ đối sánh từ kết quả đã lưu bằng `python src/plots.py`.
-- Xem đầu ra dự báo tại [latest_prediction.json](reports/latest_prediction.json). Tệp dùng mô hình học lại sau đánh giá để minh họa dự báo sau phiên 30/09/2025.
+- Xem dự báo Last-Close sau phiên 30/09/2025 trong [latest_prediction.json](reports/latest_prediction.json).
 
 | Thư mục | Nội dung |
 |---|---|
 | [src/](src/), [tests/](tests/) | Pipeline và bộ kiểm thử |
 | [data/](data/), [notebooks/](notebooks/) | Dữ liệu đầu vào, bảng đặc trưng và hướng dẫn chạy |
 | [reports/](reports/), [figures/](figures/) | Kiểm toán dữ liệu, điểm CV/Test, dự báo từng phiên và hình minh họa |
-| [models/](models/) | 13 cấu hình học trên Train để chấm Test và 1 bản học lại để dự báo |
+| [models/](models/) | 11 cấu hình đánh giá và 1 tệp Last-Close phục vụ dự báo |
 | [docs/](docs/) | Báo cáo, cẩm nang và đề xuất đã nộp |
 
-[Kịch bản bảo vệ 15 phút](docs/THUYET_TRINH_15_PHUT.md) · [Cẩm nang học chung](docs/CAM_NANG_HIEU_DU_AN.md) · [Bản đề xuất đã nộp](docs/cs114_proposal.pdf)
+[Slide PowerPoint](docs/CS114_BAO_VE.pptx) · [Kịch bản bảo vệ 15 phút](docs/THUYET_TRINH_15_PHUT.md) · [Cẩm nang học chung](docs/CAM_NANG_HIEU_DU_AN.md) · [Bản đề xuất đã nộp](docs/cs114_proposal.pdf)

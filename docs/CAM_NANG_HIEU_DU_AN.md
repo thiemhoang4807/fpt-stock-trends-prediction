@@ -554,7 +554,7 @@ Trong Train dùng `TimeSeriesSplit(n_splits=5, gap=1)`. Năm fold lần lượt 
 
 **Chọn cấu hình bằng MAE giá trong Train.** Mỗi lượt CV ước lượng log return, quy đổi về giá rồi chấm sai số. Một cấu hình có MAE thấp hơn khi dự báo gần giá thật hơn tính theo số tiền trên một cổ phiếu. Trọng số và tham số chuẩn hóa được học riêng trên phần huấn luyện tương ứng.
 
-Hệ thống ghi lựa chọn vào `experiment_plan.json`, huấn luyện trên toàn bộ Train rồi chấm Test. Cấu hình được chọn theo điểm CV được học lại trên toàn bộ giai đoạn có nhãn để dự báo sau phiên cuối. Tệp học lại và các tệp chấm Test lưu riêng.
+Hệ thống ghi lựa chọn vào `experiment_plan.json`, huấn luyện các mô hình trên toàn bộ Train rồi chấm Test. Pipeline lưu riêng cấu hình được chọn bằng CV để dự báo sau phiên cuối. Điểm Test được tính bằng các tệp đánh giá.
 
 ### 4.2. Một fold là gì? Gap 1 giúp gì?
 
@@ -587,9 +587,9 @@ Pipeline là dây chuyền ghép các bước: với Ridge là **chuẩn hóa �
 
 `fit` là học tham số; `predict` là áp mô hình xuất dự báo; `transform` chỉ chuyển đổi bằng quy tắc có sẵn; `fit_transform` vừa học quy tắc vừa chuyển đổi, chỉ dùng ở phía Train tương ứng.
 
-### 4.4. Tại sao có mô hình học toàn bộ dữ liệu sau khi chấm?
+### 4.4. Tệp đánh giá và tệp dự báo
 
-Mô hình trong `models/evaluation/` chỉ học Train để chấm Test. `models/best_regressor.joblib` là bản phương pháp được CV chọn, học lại mọi nhãn biết đến 30/09/2025 để dự báo phiên kế tiếp. Không lấy bản học lại quay về chấm Test và gọi là ngoài mẫu. `predict.py` dùng bản học lại; `explain.py` đọc bản đánh giá Train-only.
+Các mô hình trong `models/evaluation/` được dùng để chấm Test sau khi huấn luyện trên Train. `models/best_regressor.joblib` lưu cấu hình được CV chọn. Lần chạy này chọn Last-Close nên `predict.py` dùng giá đóng cửa gần nhất. `explain.py` phân tích dự báo từ các tệp đánh giá.
 
 ## Phần 5. Các phương pháp trong bảng hai nhánh
 
@@ -672,15 +672,7 @@ Bản SARIMAX dùng cho Nhánh 2 kế thừa bậc **(1,0,0)** do CV chọn cho 
 
 Nếu thiếu ngoại sinh trong ngữ cảnh thống kê, pipeline dùng trung vị và tham số chuẩn hóa học từ Train. Trong cửa sổ đánh giá hiện tại, cả 10 biến bổ trợ đều có đủ giá trị. Mô hình thêm một cột toàn số 1 để học hệ số chặn.
 
-ARIMA và SARIMAX nằm cùng hàng trong bảng chính. Chúng học trên cùng chuỗi lợi nhuận FPT và SARIMAX nhận thêm 10 biến bổ trợ. Ridge, XGBoost, GRU và Huber dùng lần lượt 32 và 42 cột khi so hai nhánh.
-
-### 5.7. Huber: giảm ảnh hưởng của lỗi lớn khi học
-
-Hình dung một phiên biến động mạnh và một phiên thông thường. Nếu phạt mọi sai số theo bình phương, một vài phiên đặc biệt có thể chi phối cách mô hình học. Huber dùng phạt gần bình phương cho lỗi nhỏ rồi chuyển sang phạt tuyến tính ở ngoài ngưỡng. Cả hai bản Huber có cùng `alpha=50` và `epsilon=1.15`. Khi học, trọng số bằng giá hiện tại chia giá trung bình của phần học. Phiên có giá cao hơn nhận trọng số lớn hơn, vì cùng một sai lệch theo tỷ lệ có thể tương ứng mức lệch tiền lớn hơn.
-
-Hai bản Huber biểu diễn giá mở, cao và thấp bằng log tỷ số với giá đóng cửa hiện tại, dùng log của giá đóng cửa và log của 1 cộng khối lượng. Huber giữ một phần tư log return mà mô hình ước lượng trước khi nhân trở lại giá hôm nay. Ví dụ, nếu ước lượng 0,04 thì đầu ra log return dùng để quy đổi là 0,01. Từ giá 100, dự báo là `100 × exp(0,01) ≈ 101,005`.
-
-Huber Nhánh 2 giữ số lượng 42 biến. Hai biến VN-Index dùng lợi nhuận của phiên hiện tại và mức dao động trong 20 phiên tính đến hiện tại, vì thời điểm phát dự báo là sau khi cả hai chuỗi đã có giá đóng cửa. Những dữ liệu bổ trợ khác giữ quy tắc độ trễ cũ. [Thiết kế trong báo cáo](REPORT.md#41-cặp-huber-dùng-dữ-liệu-đã-biết-khi-thị-trường-đóng-cửa)
+ARIMA và SARIMAX nằm cùng hàng trong bảng chính. Chúng học trên cùng chuỗi lợi nhuận FPT và SARIMAX nhận thêm 10 biến bổ trợ. Ridge, XGBoost và GRU dùng lần lượt 32 và 42 cột khi so hai nhánh.
 
 ## Phần 6. Đọc bảng điểm bằng phép tính đơn giản
 
@@ -719,18 +711,18 @@ Ví dụ tính R² với ba giá thật là 90, 100 và 110, tương ứng ba gi
 
 ### 6.3. Kết quả trên Test của hai nhánh
 
-Mỗi hàng đọc từ Nhánh 1 sang Nhánh 2. MAE tính bằng nghìn đồng/cổ phiếu trên cùng 455 phiên Test.
+Mỗi hàng đọc từ Nhánh 1 sang Nhánh 2. MAE và RMSE tính bằng nghìn đồng/cổ phiếu trên cùng 455 phiên Test. ΔMAE là `(MAE N2 − MAE N1) × 1.000`, tính từ giá trị chưa làm tròn. Ví dụ, GRU tăng khoảng 2,74 đồng/cổ phiếu.
 
-| Cặp đối sánh | MAE Nhánh 1 | MAE Nhánh 2 | R² Nhánh 1 | R² Nhánh 2 |
-|---|---:|---:|---:|---:|
-| Last-Close dùng chung | 1,1097 | 1,1097 | 0,98883 | 0,98883 |
-| Ridge | 1,1229 | 1,1517 | 0,98858 | 0,98821 |
-| XGBoost | 1,1100 | 1,1167 | 0,98885 | 0,98868 |
-| GRU 20 phiên | 1,1131 | 1,1158 | 0,98883 | 0,98871 |
-| ARIMA / SARIMAX | 1,1105 | 1,2783 | 0,98880 | 0,98606 |
-| Huber hiệu chỉnh | 1,1061 | 1,1166 | 0,98888 | 0,98876 |
+| Phương pháp | MAE N1 ↓ | MAE N2 ↓ | RMSE N1 ↓ | RMSE N2 ↓ | R² N1 ↑ | R² N2 ↑ | ΔMAE (đồng/cổ phiếu) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ridge | 1,1229 | 1,1517 | 1,5794 | 1,6049 | 0,98858 | 0,98821 | +28,78 |
+| XGBoost | 1,1100 | 1,1167 | 1,5610 | 1,5730 | 0,98885 | 0,98868 | +6,74 |
+| GRU (20 phiên) | 1,1131 | 1,1158 | 1,5624 | 1,5706 | 0,98883 | 0,98871 | +2,74 |
+| ARIMA / SARIMAX | 1,1105 | 1,2783 | 1,5644 | 1,7452 | 0,98880 | 0,98606 | +167,85 |
 
-Huber Nhánh 2 có MAE CV thấp nhất, **0,265568**, so với **0,266021** của Huber Nhánh 1, và tốt hơn ở 4/5 lượt. Trên Test, Huber Nhánh 1 có MAE thấp nhất, giảm 0,32% so với Last-Close. Huber Nhánh 2 có MAE cao hơn Huber Nhánh 1 khoảng 0,95%. Cả năm cặp mở rộng đều tăng MAE trên 455 phiên này. Mô hình dùng để trình diễn dự báo phiên sau snapshot được chọn theo CV, nên vẫn là Huber Nhánh 2. [Bảng hai nhánh](../reports/branch_comparison.csv) · [Dự báo từng phiên](../reports/test_predictions.csv)
+**Tham chiếu Last-Close trên Test** · MAE **1,1097**, RMSE **1,5623**, R² **0,98883**.
+
+Last-Close được chọn để dự báo sau snapshot vì có MAE CV thấp nhất, **0,266109**. ARIMA(1,0,0) đạt MAE CV thấp nhất trong các cấu hình có tham số học từ dữ liệu, **0,266401**. Trên Test, Last-Close có MAE thấp nhất. XGBoost Nhánh 1 dẫn đầu về MAE trong nhóm có tham số học từ dữ liệu. XGBoost Nhánh 1 cũng đạt RMSE thấp nhất và R² cao nhất trong tất cả các cấu hình. Cả bốn cặp đều tăng MAE ở Nhánh 2 trên 455 phiên này. [Bảng hai nhánh](../reports/branch_comparison.csv) · [Dự báo từng phiên](../reports/test_predictions.csv) · [Điểm từng lượt CV trong phụ lục báo cáo](REPORT.md#c-điểm-mae-giá-từng-lượt-cv)
 
 ### 6.4. Phụ lục XGBoost 38 biến
 
@@ -747,7 +739,7 @@ CV trên Nhánh 1 chọn L=20 vì 0,271102 < 0,271118. Cả hai nhánh dùng L=2
 
 ## Phần 7. Theo một dòng dữ liệu thật qua từng file
 
-Phiên đầu vào **2025-09-29**, phiên mục tiêu **2025-09-30**. Ví dụ dùng bản Huber Nhánh 2 huấn luyện trên Train để chấm Test.
+Phiên đầu vào **2025-09-29**, phiên mục tiêu **2025-09-30**. Ví dụ dùng bản XGBoost Nhánh 1 huấn luyện trên Train để chấm Test.
 
 | Cột raw | Giá trị |
 |---|---:|
@@ -762,8 +754,8 @@ Phiên đầu vào **2025-09-29**, phiên mục tiêu **2025-09-30**. Ví dụ d
 3. `features.py` tạo `return_1d = -0.02051282`, `sma_5_ratio = -0.02251791`, `rsi_14 = 0.35085516` cùng các cột khác từ quá khứ đến phiên t. RSI lưu thang 0–1, nhân 100 để đọc thang quen thuộc.
 4. `prepare.py` ghép nguồn có hiệu lực, giữ chỉ số phiên và cửa sổ hợp lệ. Hàng thuộc Test vì ngày mục tiêu sau 29/11/2023.
 5. Nhãn sau khi có kết quả thật: `ln(82.54000/84.75625) = -0.026496466`. Không đưa nhãn vào đầu vào.
-6. `train.py` dùng Huber Nhánh 2 dự báo log return `0.003710812`, suy ra giá `84.75625 × exp(0.003710812) ≈ 85.07135`. Sai số tuyệt đối là `85.07135 − 82.54 ≈ 2.53135` nghìn đồng/cổ phiếu.
-7. `predict.py` dùng bản Huber Nhánh 2 học lại trên mọi hàng có nhãn để dự báo sau phiên 30/09/2025. Từ giá 82,54 và log return dự báo khoảng 0,000498836, giá đóng cửa ước lượng là **82,58118** nghìn đồng/cổ phiếu. [Dự báo Test theo phiên](../reports/test_predictions.csv) · [Dự báo sau snapshot](../reports/latest_prediction.json)
+6. `train.py` dùng XGBoost Nhánh 1 dự báo log return `−0.002900040`, suy ra giá `84.75625 × exp(−0.002900040) ≈ 84.51081`. Sai số tuyệt đối là `84.51081 − 82.54 ≈ 1.97081` nghìn đồng/cổ phiếu.
+7. `predict.py` áp dụng cấu hình được CV chọn là Last-Close để dự báo sau phiên 30/09/2025. Giá đóng cửa ước lượng cho phiên kế tiếp bằng giá đóng cửa vừa quan sát, **82,5400** nghìn đồng/cổ phiếu. [Dự báo Test theo phiên](../reports/test_predictions.csv) · [Dự báo sau snapshot](../reports/latest_prediction.json)
 
 ### 7.1. Bản đồ hàm chính
 
@@ -778,7 +770,6 @@ Phiên đầu vào **2025-09-29**, phiên mục tiêu **2025-09-30**. Ví dụ d
 | train: select_main_ids, run_training | Chọn bằng CV trước Test, chấm từng cặp và học lại bản dự báo | CSV so sánh hai nhánh, mô hình, kế hoạch |
 | sequence_models: _windows, fit_predict_sequence | Lấy L phiên liền nhau, scaler Train, học GRU | Trọng số/scaler và dự báo |
 | sequence_models: fit_predict_statistical, _statistical_roll | Fit thống kê; dự báo trước cập nhật trạng thái | Dự báo từng bước, hội tụ |
-| price_refinement: fit_refinement, predict_refinement | Chuẩn hóa trong Train, học Huber và điều chỉnh log return | Mô hình Huber và mức hiệu chỉnh |
 | metrics: restore_price, evaluate_returns | Quy đổi log return về giá rồi tính sai số | MAE, RMSE, R² và chênh lệch so với Last-Close |
 | plots: draw_experiments | Bảng điểm và dự báo → đồ thị | figures/ |
 | time_series_analysis: stationarity, run_analysis | Giá/return → kiểm định, ACF/PACF, STL | CSV/JSON và hình |
@@ -809,15 +800,15 @@ Dự báo nền 0,001, đóng góp +0,002 và −0,0015 → tổng 0,0015. SHAP 
 
 Hình SHAP dùng XGBoost Nhánh 1, lấy 100 hàng Train làm nền và giải thích 150 hàng Test. Mỗi chấm là một hàng. Trục ngang cho biết đóng góp vào log return dự báo, bên phải đẩy dự báo lên và bên trái kéo xuống. Màu hiển thị giá trị đặc trưng cao hoặc thấp. [Hình SHAP](../figures/appendix_shap.png)
 
-### 8.3. Ba ca sai số lớn nhất của Huber Nhánh 2
+### 8.3. Ba ca sai số lớn nhất của Last-Close
 
 | Ngày mục tiêu | Giá hôm trước | Giá thực tế | Giá dự báo | Sai số tuyệt đối | FPT thực tế | VN-Index cùng phiên |
 |---|---:|---:|---:|---:|---:|---:|
-| 2025-04-03 | 93,3561 | 86,8508 | 93,5169 | 6,6661 | −6,97% | −6,68% |
-| 2025-04-16 | 88,7678 | 82,5641 | 88,8556 | 6,2915 | −6,99% | −1,42% |
-| 2025-04-08 | 86,4691 | 80,4253 | 86,7029 | 6,2776 | −6,99% | −6,43% |
+| 2025-04-03 | 93,3561 | 86,8508 | 93,3561 | 6,5054 | −6,97% | −6,68% |
+| 2025-04-16 | 88,7678 | 82,5641 | 88,7678 | 6,2036 | −6,99% | −1,42% |
+| 2025-04-08 | 86,4691 | 80,4253 | 86,4691 | 6,0439 | −6,99% | −6,43% |
 
-Cả ba phiên FPT giảm mạnh còn dự báo lệch ít so với giá phiên trước. Ngày 03/04/2025, Last-Close cũng lệch hơn 6,5 nghìn đồng/cổ phiếu. Huber Nhánh 2 dùng VN-Index tại phiên đầu vào t. Mức thay đổi của VN-Index ở phiên mục tiêu t+1 trong bảng dùng để mô tả bối cảnh sau khi đã biết kết quả. [Ba ca lỗi](../reports/error_cases.csv)
+Cả ba phiên FPT giảm mạnh so với giá phiên trước. Last-Close dùng giá trước đó nên sai lệch trên 6 nghìn đồng/cổ phiếu ở cả ba phiên. Mức thay đổi của VN-Index ở phiên mục tiêu t+1 trong bảng mô tả bối cảnh sau khi đã biết kết quả. [Ba ca lỗi](../reports/error_cases.csv)
 
 ## Phần 9. Mười câu vấn đáp
 
@@ -829,15 +820,15 @@ Cả ba phiên FPT giảm mạnh còn dự báo lệch ít so với giá phiên 
 
 **4. Vì sao không thêm LSTM/Transformer?** GRU đã đại diện học sâu tuần tự, phù hợp dữ liệu/tài nguyên. Nhóm kiểm tra có kiểm soát bộ nhớ 20/60; thêm mạng chỉ hữu ích khi có câu hỏi riêng và đủ thời gian phân tích.
 
-**5. Khi thêm dữ liệu, kết quả đổi thế nào?** Trong cặp Huber, Nhánh 2 giảm MAE trên CV khoảng 0,17%, rồi tăng MAE trên Test khoảng 0,95% so với Nhánh 1. Bốn cặp còn lại cũng tăng MAE trên Test. GDP năm và báo cáo quý có thể cung cấp ít tín hiệu mới cho một phiên kế tiếp. Đó là giả thuyết để kiểm tra tiếp, vì kết quả hiện tại chỉ đo đầu ra của các cấu hình đã thử.
+**5. Khi thêm dữ liệu, kết quả đổi thế nào?** Cả bốn cặp đều tăng MAE Test ở Nhánh 2. Chênh lệch của GRU nhỏ nhất, khoảng 2,74 đồng/cổ phiếu. Cặp ARIMA/SARIMAX có mức tăng lớn nhất, 167,85 đồng/cổ phiếu. Kết luận dựa trên các cấu hình và giai đoạn Test đã chấm.
 
 **6. Chống leakage thế nào?** Đặc trưng chỉ đến t; nguồn bổ trợ sau hiệu lực; scaler Train từng fold; chia thời gian có gap; cửa sổ giữ phiên gốc. Nguồn điều chỉnh và ngày công bố giả định vẫn là giới hạn phải nêu.
 
 **7. ADF p nhỏ chứng minh mô hình tốt chưa?** Chưa. ADF bác bỏ nghiệm đơn vị nhưng KPSS vẫn bác bỏ dừng mức. Hiệu quả dự báo phải được đo riêng, không suy từ một kiểm định.
 
-**8. Vì sao mô hình trình diễn là Huber Nhánh 2?** Nhóm chọn theo MAE giá trung bình thấp nhất trong Train CV, trước khi chạy Test ở phiên bản này. Đổi sang Huber Nhánh 1 sau khi xem Test sẽ biến tập Test thành dữ liệu chọn mô hình.
+**8. Vì sao bản dự báo dùng Last-Close?** Last-Close có MAE trung bình thấp nhất trong Train CV. Quy tắc chọn được áp dụng trước khi chấm Test ở phiên bản này.
 
-**9. Giảm 0,32% MAE so với Last-Close là bao nhiêu?** Huber Nhánh 1 giảm từ 1,10972 xuống 1,10615 nghìn đồng/cổ phiếu, tức khoảng 3,57 đồng/cổ phiếu trung bình. Đây là chênh lệch nhỏ trên cửa sổ Test đã xem ở các phiên bản trước. Cần một giai đoạn mới để đánh giá độ ổn định.
+**9. Vì sao XGBoost Nhánh 1 dẫn đầu về RMSE còn Last-Close dẫn đầu về MAE Test?** Hai độ đo tính sai số khác nhau. Trên Test, XGBoost Nhánh 1 tăng MAE khoảng 0,26 đồng/cổ phiếu so với Last-Close, đồng thời giảm RMSE khoảng 1,32 đồng/cổ phiếu. RMSE bình phương sai số trước khi tính trung bình nên nhạy hơn với các độ lệch lớn.
 
 **10. SHAP/permutation có xác định nguyên nhân kinh tế?** Không. Chúng giải thích hành vi mô hình: một bên phân bổ đầu ra, một bên đo lỗi tăng khi tráo thông tin. Cần thiết kế khác để nói nhân quả.
 

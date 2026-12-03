@@ -20,7 +20,6 @@ from prepare import (
     DEFAULT_SUPPLEMENTAL,
 )
 from fetch_supplemental import MODEL_SUPPLEMENTAL_COLUMNS
-from price_refinement import REFINEMENT_SETTINGS, fit_refinement
 from sequence_models import fit_predict_sequence, fit_predict_statistical
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,11 +78,6 @@ def experiment_specs():
             "price_32",
             [dict(kind="xgboost", max_depth=d) for d in (2, 3)],
         ),
-        "huber_price": (
-            "Huber hiệu chỉnh",
-            "price_32",
-            [dict(kind="huber", **REFINEMENT_SETTINGS)],
-        ),
         "arima": (
             "ARIMA",
             "price_32",
@@ -118,8 +112,6 @@ def make_estimator(spec):
 def fit_candidate(spec, data, columns, train_indices, evaluation_indices):
     """Fit a candidate and return next-session log returns."""
     kind = spec["kind"]
-    if kind == "huber":
-        return fit_refinement(data, columns, train_indices, evaluation_indices)
     if kind == "GRU":
         return fit_predict_sequence(
             "GRU",
@@ -164,12 +156,10 @@ def _main_pairs(cv_scores):
     """Select the shared GRU window using only its price-only CV scores."""
     gru = min(("gru_20", "gru_60"), key=cv_scores.__getitem__)
     return {
-        "last_close": ("last_close", "last_close"),
         "ridge": ("ridge", "ridge_financial"),
         "xgboost": ("xgboost_price", "xgboost_financial"),
         "gru": (gru, "gru_financial"),
         "arima": ("arima", "sarimax"),
-        "huber": ("huber_price", "huber_financial"),
     }
 
 
@@ -177,22 +167,16 @@ def select_main_ids(cv_summary):
     """Select the released model from benchmark configurations by Train CV."""
     scores = cv_summary.set_index("config_id").cv_mae_mean
     pairs = _main_pairs(scores)
-    main = list(dict.fromkeys(config for pair in pairs.values() for config in pair))
+    main = ["last_close", *(config for pair in pairs.values() for config in pair)]
     return main, min(main, key=scores.__getitem__)
 
 
 def _branch_rows(metrics, pairs):
-    """Make each row a matched pair; repeat the shared baseline for reference."""
+    """Export the four matched pairs and the price MAE difference in VND."""
     measures = (
-        "cv_mae_mean",
-        "cv_mae_std",
-        "log_return_rmse",
         "mae",
         "rmse",
         "r2",
-        "mape_percent",
-        "mae_skill_percent",
-        "tolerance_accuracy_1_percent",
     )
     by_config = metrics.set_index("config_id")
     rows = []
@@ -207,6 +191,7 @@ def _branch_rows(metrics, pairs):
         for key in measures:
             row[f"{key}_price"] = price[key]
             row[f"{key}_financial"] = financial[key]
+        row["mae_delta_vnd"] = 1000 * (financial.mae - price.mae)
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -290,7 +275,6 @@ def run_training(
     paired_sources = {
         financial_id: price_id
         for price_id, financial_id in branch_pairs.values()
-        if price_id != financial_id
     }
     paired_sources["xgboost_macro"] = "xgboost_price"
     for config_id, source_id in paired_sources.items():
@@ -324,19 +308,17 @@ def run_training(
         "gru_60": ("gru", "appendix"),
     }
     for family, (price_id, financial_id) in branch_pairs.items():
-        if price_id != financial_id:
-            labels[price_id] = (family, "price_only")
-            labels[financial_id] = (family, "macro_fundamental")
+        labels[price_id] = (family, "price_only")
+        labels[financial_id] = (family, "macro_fundamental")
     # All choices are now locked, before the first final Test prediction.
     plan = dict(
         main_ids=main_ids,
         selected_id=selected_id,
-        selection="minimum mean price MAE in five Train CV folds among the main benchmark configurations",
+        selection="minimum mean price MAE in five Train CV folds among the four pairs and the Last-Close reference",
         selected_configurations=selected_specs,
         branch_pairs=branch_pairs,
         fixed_settings_from=paired_sources,
         comparison="same target dates, folds and price-only CV-selected settings in each matched pair",
-        price_refinement="Huber with price-relative inputs and conservative shrinkage selected during exploratory Train CV; extended branch uses same-session VN-Index closes available at forecast origin",
         boundaries=boundaries,
         ablation="XGBoost settings chosen on price_32 then fixed for all three levels",
         statistical_comparison="same non-seasonal order selected by ARIMA Train CV and an intercept; SARIMAX adds ten exogenous variables",
@@ -427,7 +409,6 @@ def run_training(
         reports_dir / "branch_comparison.csv", index=False
     )
     experiments = {
-        "main_benchmark": main_ids,
         "ablation": ["xgboost_price", "xgboost_macro", "xgboost_financial"],
         "statistical_extension": ["arima", "sarimax"],
         "lookback": ["gru_20", "gru_60"],

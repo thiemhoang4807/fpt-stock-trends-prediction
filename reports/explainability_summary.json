@@ -9,7 +9,7 @@
   "repeats": 10,
   "shap_background": "100 Train rows",
   "shap_sample_rows": 150,
-  "error_model": "huber_financial",
+  "error_model": "last_close",
   "error_selection": "three largest absolute price errors on final Test",
   "error_dates": [
     "2025-04-03",

@@ -2,7 +2,6 @@ config_id,model,feature_level,candidate_id,cv_mae_mean,cv_mae_std,configuration
 last_close,Last-Close Baseline,price_32,0,0.2661093240093241,0.20559576420096495,"{""kind"": ""baseline""}"
 ridge,Ridge Regression,price_32,1,0.2731881109547298,0.20991053107720345,"{""alpha"": 100.0, ""kind"": ""ridge""}"
 xgboost_price,XGBoost,price_32,0,0.2771135245616275,0.21060977246851784,"{""kind"": ""xgboost"", ""max_depth"": 2}"
-huber_price,Huber hiệu chỉnh,price_32,0,0.2660211887132273,0.2053708881537089,"{""alpha"": 50.0, ""correction_scale"": 0.25, ""epsilon"": 1.15, ""kind"": ""huber"", ""max_iter"": 500, ""sample_weighting"": ""current close divided by mean current close of the fit rows"", ""target_scale"": 100.0}"
 arima,ARIMA,price_32,1,0.26640076259146805,0.20571755419506443,"{""kind"": ""ARIMA"", ""order"": [1, 0, 0]}"
 gru_20,GRU L=20,price_32,0,0.2711017729095192,0.20857903003722922,"{""kind"": ""GRU"", ""lookback"": 20}"
 gru_60,GRU L=60,price_32,0,0.27111753745235423,0.20900129753439775,"{""kind"": ""GRU"", ""lookback"": 60}"
@@ -10,5 +9,4 @@ ridge_financial,Ridge Regression,financial_42,0,0.31688904957219394,0.2488591250
 xgboost_financial,XGBoost,financial_42,0,0.278289797842349,0.20963458164014134,"{""kind"": ""xgboost"", ""max_depth"": 2}"
 gru_financial,GRU L=20,financial_42,0,0.27483177863284514,0.21107086701463096,"{""kind"": ""GRU"", ""lookback"": 20}"
 sarimax,SARIMAX,financial_42,0,0.2729806674907497,0.20230327866758407,"{""kind"": ""SARIMAX"", ""order"": [1, 0, 0]}"
-huber_financial,Huber hiệu chỉnh,financial_42,0,0.26556794287065044,0.20503142482558528,"{""alpha"": 50.0, ""correction_scale"": 0.25, ""epsilon"": 1.15, ""kind"": ""huber"", ""max_iter"": 500, ""sample_weighting"": ""current close divided by mean current close of the fit rows"", ""target_scale"": 100.0}"
 xgboost_macro,XGBoost,macro_38,0,0.27728524720290965,0.20933847542899456,"{""kind"": ""xgboost"", ""max_depth"": 2}"

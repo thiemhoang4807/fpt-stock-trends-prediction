@@ -8,12 +8,10 @@
     "gru_20",
     "gru_financial",
     "arima",
-    "sarimax",
-    "huber_price",
-    "huber_financial"
+    "sarimax"
   ],
-  "selected_id": "huber_financial",
-  "selection": "minimum mean price MAE in five Train CV folds among the main benchmark configurations",
+  "selected_id": "last_close",
+  "selection": "minimum mean price MAE in five Train CV folds among the four pairs and the Last-Close reference",
   "selected_configurations": {
     "last_close": {
       "kind": "baseline"
@@ -25,15 +23,6 @@
     "xgboost_price": {
       "kind": "xgboost",
       "max_depth": 2
-    },
-    "huber_price": {
-      "kind": "huber",
-      "alpha": 50.0,
-      "epsilon": 1.15,
-      "max_iter": 500,
-      "target_scale": 100.0,
-      "correction_scale": 0.25,
-      "sample_weighting": "current close divided by mean current close of the fit rows"
     },
     "arima": {
       "kind": "ARIMA",
@@ -71,25 +60,12 @@
         0
       ]
     },
-    "huber_financial": {
-      "kind": "huber",
-      "alpha": 50.0,
-      "epsilon": 1.15,
-      "max_iter": 500,
-      "target_scale": 100.0,
-      "correction_scale": 0.25,
-      "sample_weighting": "current close divided by mean current close of the fit rows"
-    },
     "xgboost_macro": {
       "kind": "xgboost",
       "max_depth": 2
     }
   },
   "branch_pairs": {
-    "last_close": [
-      "last_close",
-      "last_close"
-    ],
     "ridge": [
       "ridge",
       "ridge_financial"
@@ -105,10 +81,6 @@
     "arima": [
       "arima",
       "sarimax"
-    ],
-    "huber": [
-      "huber_price",
-      "huber_financial"
     ]
   },
   "fixed_settings_from": {
@@ -116,11 +88,9 @@
     "xgboost_financial": "xgboost_price",
     "gru_financial": "gru_20",
     "sarimax": "arima",
-    "huber_financial": "huber_price",
     "xgboost_macro": "xgboost_price"
   },
   "comparison": "same target dates, folds and price-only CV-selected settings in each matched pair",
-  "price_refinement": "Huber with price-relative inputs and conservative shrinkage selected during exploratory Train CV; extended branch uses same-session VN-Index closes available at forecast origin",
   "boundaries": {
     "train_target_date_start": "2013-08-07",
     "train_target_date_end": "2023-11-29",

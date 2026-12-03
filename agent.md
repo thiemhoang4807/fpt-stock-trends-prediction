@@ -8,16 +8,15 @@ Thiết kế của nhánh duyệt: dự báo giá FPT một phiên kế tiếp b
 
 ## Checklist theo giai đoạn
 
-### Rà soát theo mục tiêu dự báo giá — 03/12/2026
+### Đối sánh bốn cặp dự báo giá — 03/12/2026
 
 - [x] Tạo nhánh `codex/cs114-price-forecast` từ `21fad21` để duyệt riêng.
-- [x] Đổi đầu ra và độ đo sang giá đóng cửa. Cố định 2.576 mẫu Train và 455 mẫu Test, chọn cấu hình bằng MAE giá qua 5 lượt CV trên Train.
-- [x] Khảo sát tăng cường bằng Train, thêm cặp Huber dùng neo Last-Close và dữ liệu VN-Index đúng phiên đầu vào ở Nhánh 2. Cố định cấu hình trước khi chạy Test. Hoàn thành 13 cấu hình Test và 80 lượt fit CV.
-- [x] Đồng bộ báo cáo, notebook, cẩm nang và kịch bản 15 phút. Bản slide gồm 10 trang trình bày và 2 trang dự phòng có ghi chú cho ba thành viên.
+- [x] Giữ bốn cặp Ridge, XGBoost, GRU, ARIMA/SARIMAX và mốc Last-Close. Đưa kết quả từng lượt CV và khảo sát bổ sung vào phụ lục.
+- [x] Chạy lại 2.576 mẫu Train và 455 mẫu Test, chọn theo MAE giá qua 5 lượt CV.
+- [x] Đồng bộ bảng điểm, biểu đồ, notebook và báo cáo. Kiểm tra 72/72 bài kiểm thử và 10/10 notebook. Đối chiếu lại 17 CSV, 9 JSON và 5.005 dự báo từ 11 tệp mô hình đánh giá. Xác nhận dữ liệu nguồn, kiểm định chuỗi thời gian và bộ Proposal đã nộp trùng bản trước.
+- [x] Kiểm tra bộ PowerPoint gồm 10 slide chính và hai slide phụ lục. Mở và xuất đủ 12 slide bằng PowerPoint, đối chiếu bảng bốn cặp với số liệu Test. Lưu bản duyệt thành commit cùng slide và kịch bản 15 phút.
 
-MAE CV của Huber Nhánh 1 và Nhánh 2 lần lượt là 0,266021 và 0,265568. Nhánh 2 thấp hơn ở 4/5 lượt CV, nên được chọn làm bản dự báo. Trên Test, MAE lần lượt là 1,106150 và 1,116621 nghìn đồng/cổ phiếu. MAE Last-Close là 1,109721, R² 0,988830. Huber Nhánh 1 giảm 0,32% MAE so với mốc, còn Huber Nhánh 2 có MAE cao hơn 0,62%. Cửa sổ Test đã xuất hiện ở các phiên bản trước.
-
-Đã nạp 13 mô hình đánh giá và tái tạo đủ 5.915 giá Test, đối chiếu độc lập MAE, RMSE, R² và phần trăm cải thiện. Chạy đủ 10 notebook trên kernel mới, 18 CSV khớp trong dung sai tương đối `1e-10` và tuyệt đối `1e-12`, 9 JSON khớp. Kiểm tra 74/74 bài kiểm thử, 152 liên kết nội bộ và ô khởi tạo của 10 notebook từ thư mục gốc và `notebooks/`. Dữ liệu nguồn và Proposal đã nộp trùng bản trước. Bản duyệt được lưu trên nhánh cục bộ riêng.
+Last-Close có MAE CV 0,266109 và MAE Test 1,109721 nghìn đồng/cổ phiếu. Trong các cấu hình học tham số, ARIMA(1,0,0) đạt MAE CV thấp nhất, còn XGBoost Nhánh 1 dẫn đầu về MAE Test. MAE Test của Nhánh 2 tăng 28,78 đồng/cổ phiếu ở Ridge, 6,74 ở XGBoost, 2,74 ở GRU và 167,85 ở cặp ARIMA/SARIMAX.
 
 ### Đối sánh hai nhánh trên toàn bộ phương pháp — 01/12/2026
 

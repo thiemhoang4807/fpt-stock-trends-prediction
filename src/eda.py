@@ -43,12 +43,12 @@ def _draw_pipeline_overview(output_path: Path) -> None:
         (0.50, 0.90, "Dữ liệu đã có tại cuối phiên t\nCùng lịch giao dịch, đến 30/09/2025", "#EEF2F6"),
         (
             0.26, 0.62,
-            "NHÁNH 1 · 32 BIẾN\nGiá, khối lượng và kỹ thuật FPT\nRidge · XGBoost · GRU · Huber · ARIMA¹",
+            "NHÁNH 1 · 32 BIẾN\nGiá, khối lượng và kỹ thuật FPT\nRidge · XGBoost · GRU · ARIMA¹",
             "#DCEAF7",
         ),
         (
             0.74, 0.62,
-            "NHÁNH 2 · 42 BIẾN\nThêm 6 biến thị trường, vĩ mô + 4 biến tài chính FPT\nRidge · XGBoost · GRU · Huber · SARIMAX¹",
+            "NHÁNH 2 · 42 BIẾN\nThêm 6 biến thị trường, vĩ mô + 4 biến tài chính FPT\nRidge · XGBoost · GRU · SARIMAX¹",
             "#FCE9D8",
         ),
         (0.50, 0.34, "2.576 mẫu Train · chọn theo MAE qua 5 lượt CV\n455 mẫu Test · so với Last-Close giữ giá", "#E4F1E5"),
