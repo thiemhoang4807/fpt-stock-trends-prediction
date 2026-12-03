@@ -2,11 +2,22 @@
 
 ## Mục tiêu và trạng thái hiện tại
 
-Thiết kế hiện hành: mốc 30/09/2025, một mục tiêu `next_log_return` để suy ra giá và hướng. Đối sánh Nhánh 1 (32 biến FPT) với Nhánh 2 (42 biến gồm cả dữ liệu bổ trợ). Dùng CV 5 lượt trên Train 85%, chấm một bước trên Test 15%. Các mục bên dưới ghi lại lịch sử thay đổi.
+Thiết kế của nhánh duyệt: dự báo giá FPT một phiên kế tiếp bằng `next_log_return`, mốc 30/09/2025. Đối sánh Nhánh 1 (32 biến FPT) với Nhánh 2 (42 biến). Chọn bằng MAE giá qua 5 lượt CV trên Train; báo thêm RMSE, R² và chênh lệch MAE so với Last-Close. Các mục bên dưới ghi lại lịch sử thay đổi.
 
 **Quy ước từ người dùng ngày 19/11/2026:** Từ các đợt cập nhật sau, không chỉnh docs/PROPOSAL.md, docs/cs114_proposal.tex hoặc docs/cs114_proposal.pdf vì đã nộp giảng viên; chỉ chỉnh các file khác. Bản Proposal của đợt rút gọn này đã hoàn tất trước chỉ dẫn mới và được giữ nguyên.
 
 ## Checklist theo giai đoạn
+
+### Rà soát theo mục tiêu dự báo giá — 03/12/2026
+
+- [x] Tạo nhánh `codex/cs114-price-forecast` từ `21fad21` để duyệt riêng.
+- [x] Đổi đầu ra và độ đo sang giá đóng cửa. Cố định 2.576 mẫu Train và 455 mẫu Test, chọn cấu hình bằng MAE giá qua 5 lượt CV trên Train.
+- [x] Khảo sát tăng cường bằng Train, thêm cặp Huber dùng neo Last-Close và dữ liệu VN-Index đúng phiên đầu vào ở Nhánh 2. Cố định cấu hình trước khi chạy Test. Hoàn thành 13 cấu hình Test và 80 lượt fit CV.
+- [x] Đồng bộ báo cáo, notebook, cẩm nang và kịch bản 15 phút. Bản slide gồm 10 trang trình bày và 2 trang dự phòng có ghi chú cho ba thành viên.
+
+MAE CV của Huber Nhánh 1 và Nhánh 2 lần lượt là 0,266021 và 0,265568. Nhánh 2 thấp hơn ở 4/5 lượt CV, nên được chọn làm bản dự báo. Trên Test, MAE lần lượt là 1,106150 và 1,116621 nghìn đồng/cổ phiếu. MAE Last-Close là 1,109721, R² 0,988830. Huber Nhánh 1 giảm 0,32% MAE so với mốc, còn Huber Nhánh 2 có MAE cao hơn 0,62%. Cửa sổ Test đã xuất hiện ở các phiên bản trước.
+
+Đã nạp 13 mô hình đánh giá và tái tạo đủ 5.915 giá Test, đối chiếu độc lập MAE, RMSE, R² và phần trăm cải thiện. Chạy đủ 10 notebook trên kernel mới, 18 CSV khớp trong dung sai tương đối `1e-10` và tuyệt đối `1e-12`, 9 JSON khớp. Kiểm tra 74/74 bài kiểm thử, 152 liên kết nội bộ và ô khởi tạo của 10 notebook từ thư mục gốc và `notebooks/`. Dữ liệu nguồn và Proposal đã nộp trùng bản trước. Bản duyệt được lưu trên nhánh cục bộ riêng.
 
 ### Đối sánh hai nhánh trên toàn bộ phương pháp — 01/12/2026
 

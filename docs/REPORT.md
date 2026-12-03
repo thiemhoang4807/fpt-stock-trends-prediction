@@ -1,20 +1,20 @@
-# Dự báo biến động cổ phiếu FPT ở phiên kế tiếp bằng học máy và mô hình chuỗi thời gian
+# Dự báo giá đóng cửa FPT ở phiên kế tiếp
 
-Báo cáo đồ án CS114. Câu hỏi chính là liệu thêm 10 biến thị trường, vĩ mô và tài chính doanh nghiệp có cải thiện dự báo một phiên FPT hay không. Nhóm đánh giá các cấu hình trên cùng cửa sổ ngày mục tiêu từ 07/08/2013 đến 30/09/2025, gồm 3.031 nhãn. [Toàn bộ kết quả Test](../reports/all_test_metrics.csv)
+Báo cáo đồ án CS114. Nghiên cứu đo xem dữ liệu thị trường, vĩ mô và tài chính doanh nghiệp có giúp giảm sai số dự báo giá đóng cửa FPT của phiên kế tiếp hay không. Hai nhánh được đối chiếu trên cùng các ngày mục tiêu, với 3.031 mẫu có nhãn từ 07/08/2013 đến 30/09/2025. [Toàn bộ kết quả Test](../reports/all_test_metrics.csv)
 
 ## Kết quả chính
 
-- **Nhánh 1 có sai số giá MAE và RMSE log return thấp hơn trong cả bốn cặp.** Sau khi thêm 10 biến, Ridge và GRU giảm lần lượt 1,14 và 0,45 điểm phần trăm độ đúng hướng. XGBoost và cặp ARIMA/SARIMAX cho cùng tỷ lệ đúng hướng giữa hai nhánh.
-- **ARIMA(0,0,0) được chọn để dự báo sau snapshot** với RMSE log return CV 0,015860. Last-Close có MAE giá Test thấp nhất (1,1097 nghìn VND/cổ phiếu). XGBoost 32 biến có RMSE giá Test thấp nhất (1,5610).
-- **Phân tích bổ sung cho thấy thêm dữ liệu có thể thay đổi các độ đo theo hướng khác nhau.** XGBoost 38 biến đoán đúng 242/440 phiên đổi giá (55,00%), nhiều hơn 9 phiên so với bộ 32 biến, đồng thời MAE giá tăng từ 1,1100 lên 1,1164 nghìn VND/cổ phiếu.
+- Last-Close đạt **MAE 1,1097 nghìn đồng/cổ phiếu** và **R² 0,9888** trên 455 phiên Test. Đây là mốc trực tiếp để đo phần giá trị tăng thêm khi đã biết giá phiên trước.
+- **Huber ở Nhánh 2 tăng 0,947% MAE so với Huber Nhánh 1** (1,1061 → 1,1166 nghìn đồng/cổ phiếu trên Test). Mức cải thiện MAE so với Last-Close của Huber Nhánh 2 là −0,622%.
+- **Huber hiệu chỉnh (Nhánh 2)** được chọn bằng MAE giá trung bình thấp nhất qua 5 lượt CV trong Train (0,265568). 0/4 cặp đối chứng truyền thống giảm MAE khi thêm dữ liệu theo quy tắc trễ ban đầu.
 
 ## 1. Bài toán
 
-Mỗi hàng dùng thông tin có vào cuối phiên $t$ để dự báo lợi nhuận logarit và suy ra giá đóng cửa của phiên quan sát kế tiếp $t+1$.
+Sau phiên $t$, nhóm dự báo **một giá đóng cửa** cho phiên giao dịch kế tiếp $t+1$. Mô hình ước lượng mức thay đổi tương đối trên thang log rồi quy đổi về mức giá theo đơn vị nghìn đồng/cổ phiếu.
 
 $$r_{t+1}=\ln(C_{t+1}/C_t),\qquad \widehat C_{t+1}=C_t\exp(\widehat r_{t+1}).$$
 
-Mọi mô hình dùng cùng mục tiêu `next_log_return`. Dấu dương, âm và bằng 0 lần lượt tương ứng với tăng, giảm và đứng giá. Ví dụ giá hôm nay là 100 nghìn VND/cổ phiếu, log return dự báo `ln(1,01) ≈ 0,00995` cho giá dự báo 101 nghìn VND/cổ phiếu và hướng tăng.
+Ví dụ, nếu giá hôm nay là 100 nghìn đồng/cổ phiếu và log return ước lượng là $\ln(1{,}01)\approx 0{,}00995$, giá dự báo là 101 nghìn đồng/cổ phiếu. Phép quy đổi cho phép các mô hình học sự thay đổi tương đối, rồi chấm sai số trên mức giá người dùng nhìn thấy.
 
 ![Sơ đồ dự báo và đối sánh hai nhánh](../figures/00_two_branch_pipeline.png)
 
@@ -43,7 +43,7 @@ Tệp vàng do nhóm cung cấp. Báo cáo tài chính thiếu dữ liệu từ 
 | 1 · Giá và kỹ thuật FPT | 5 OHLCV hiện tại + 23 chỉ báo + 4 biến nến | 32 |
 | 2 · Giá và dữ liệu bổ trợ | 32 biến FPT + 6 biến thị trường/vĩ mô + 4 chỉ tiêu tài chính quý FPT | 42 |
 
-Các biến giá mô tả trạng thái giao dịch, biến thị trường mô tả bối cảnh chung và biến tài chính mô tả hoạt động kinh doanh. Trong phân tích bổ sung, XGBoost chạy thêm bộ 38 biến gồm 32 biến FPT và 6 biến thị trường/vĩ mô để xem ảnh hưởng của từng bước bổ sung trên cùng các ngày dự báo.
+Các biến giá mô tả trạng thái giao dịch, biến thị trường mô tả bối cảnh chung và biến tài chính mô tả hoạt động kinh doanh. Tần suất dữ liệu khác nhau giữa các nhóm. Giá, tỷ giá và vàng thay đổi theo ngày, còn các chỉ tiêu kinh doanh giữ nguyên giữa các kỳ công bố.
 
 | Biến bổ trợ | Ý nghĩa/đơn vị | Mục đích thử nghiệm |
 |---|---|---|
@@ -66,11 +66,11 @@ Mỗi phiên lấy quan sát gần nhất đã khả dụng và còn trong giớ
 
 | Nguồn | Ngày khả dụng | Độ cũ tối đa từ ngày khả dụng |
 |---|---|---:|
-| VN-Index, USD/VND và vàng | Ngày quan sát cộng 1 ngày lịch | 10 ngày |
+| VN-Index, USD/VND và vàng | Ngày quan sát cộng 1 ngày lịch trong đối sánh chuẩn | 10 ngày |
 | Báo cáo tài chính | Cuối quý cộng 45 ngày | 150 ngày |
 | CPI và GDP năm | Cuối năm cộng 180 ngày | 550 ngày |
 
-Theo quy tắc này, số liệu CPI và GDP năm 2024 có thể dùng từ phiên 30/06/2025. Một giá trị quý hoặc năm được lặp trên nhiều hàng theo ngày vẫn chỉ đại diện cho một kỳ quan sát.
+Theo quy tắc này, số liệu CPI và GDP năm 2024 có thể dùng từ phiên 30/06/2025. Một giá trị quý hoặc năm được lặp trên nhiều hàng theo ngày vẫn chỉ đại diện cho một kỳ quan sát. Cặp Huber dùng hai đặc trưng VN-Index căn theo lúc sau đóng cửa, như mô tả trong mục 4.1.
 
 Tệp giá lưu 4.671 hàng từ 02/01/2007 đến 30/09/2025. Pipeline bỏ hai ngày HOSE đóng cửa 23–24/01/2018, còn 4.669 phiên. Sau 49 phiên tích lũy cho SMA50, bảng kỹ thuật có 4.620 hàng. Chuỗi chung đủ 42 biến từ 15/05/2013. Phiên đầu vào 06/08/2013 có đủ 60 phiên liên tiếp và được gán nhãn bằng ngày mục tiêu 07/08/2013. Bảng chung có 3.032 hàng gồm 3.031 nhãn và đầu vào 30/09/2025 dành cho dự báo.
 
@@ -87,7 +87,6 @@ Phân tích khám phá dữ liệu (EDA) kiểm tra tính nhất quán, thang đ
 | Khối lượng bằng 0 và độ lớn | 0 phiên có volume bằng 0 sau lọc lịch; lớn nhất 23.514.300 cổ phiếu | Không coi 0 là ô thiếu; dùng `log(1+volume)` để biến đổi hữu hạn và giảm chênh lệch thang đo |
 | Đường giá đóng cửa | Giá từ 1,61525 đến 118,073 nghìn VND | Mức giá thay đổi đáng kể theo giai đoạn; xem thêm tỷ lệ và log return thay vì chỉ độ chênh tuyệt đối |
 | Phân phối lợi nhuận đơn giản | Trung bình 0,0644%, độ lệch chuẩn 1,9193%. Phân vị 1% và 99% là −4,9475% và +4,9717%. | Giữ các biến động lớn để phân tích sai số ở đuôi phân phối |
-| Tần số hướng của phiên kế tiếp | 2.118 tăng, 2.074 giảm, 476 không đổi | Phân biệt các phiên thật sự đổi giá khi đọc độ đúng hướng; tổng 4.668 chuyển tiếp |
 | Độ phủ nguồn bổ trợ | Mốc đầu khác nhau, có khoảng trống nội bộ | Ghép theo hiệu lực, giới hạn độ cũ, rồi xác định mẫu chung |
 
 Biểu đồ khối lượng dùng trục `symlog` để nén các giá trị lớn và giữ vùng gần 0. Biểu đồ phân phối biểu diễn lợi nhuận đơn giản `C_t/C_(t-1) − 1`, trong đó 0,01 tương ứng 1%. Độ lệch chuẩn EDA dùng mẫu số `n−1`, còn đặc trưng biến động dùng `n` trong cửa sổ.
@@ -143,82 +142,88 @@ Huấn luyện trên log return đưa biến động về cùng thang tương đ
 | XGBoost Regressor | 32 biến của phiên hiện tại | 42 biến của phiên hiện tại | 120 cây, thử độ sâu 2 và 3, tốc độ học 0,04 |
 | GRU | Cửa sổ nhiều phiên, 32 biến mỗi phiên | Cùng độ dài cửa sổ, 42 biến mỗi phiên | 1 lớp, 16 nút ẩn, 12 lượt học, thử 20 và 60 phiên |
 | Họ ARIMA | ARIMA dùng chuỗi log return FPT | SARIMAX dùng chuỗi log return FPT và 10 biến bổ trợ | Thử bậc (0,0,0) và (1,0,0) cho ARIMA, dùng cùng bậc đã chọn cho SARIMAX |
+| Huber | 32 biến FPT, biến đổi thang đo giá và khối lượng | 42 biến, trong đó hai biến VN-Index dùng dữ liệu đến hết phiên hiện tại | `alpha=50`, `epsilon=1.15`, nhân dự báo log return với `0.25` |
 
 Ridge chọn `alpha=100` và XGBoost chọn cây sâu 2. XGBoost cố định `subsample=0.85`, `colsample_bytree=0.85`, `min_child_weight=8`, `reg_lambda=3`, seed 42 và một luồng. GRU dùng Adam, tốc độ học 0,001, weight decay 0,0001, lô 64 mẫu và ngưỡng cắt gradient 1. GRU và mô hình thống kê học trên log return nhân 100 rồi quy đổi lại khi dự báo. [Cấu hình chọn trên Train](../reports/experiment_plan.json)
 
-ARIMA và SARIMAX dùng cùng bậc, có hệ số chặn và tắt thành phần mùa vụ. SARIMAX dùng 10 biến bổ trợ làm biến ngoại sinh, tức biến giải thích nằm ngoài chuỗi log return FPT. Các biến này được chuẩn hóa trên Train. Ridge, XGBoost và GRU là ba phương pháp dùng đủ các cột 32 và 42 của từng nhánh. Trong mỗi cặp, siêu tham số được giữ cố định và trọng số được học lại theo dữ liệu đầu vào của từng cấu hình.
+ARIMA và SARIMAX dùng cùng bậc, có hệ số chặn và tắt thành phần mùa vụ. SARIMAX dùng 10 biến bổ trợ làm biến ngoại sinh, tức biến giải thích nằm ngoài chuỗi log return FPT. Các biến này được chuẩn hóa trên Train. Ridge, XGBoost và GRU dùng bảng 32 hoặc 42 biến chuẩn. Huber dùng cùng số cột và có bước biến đổi riêng ở mục 4.1. Trong mỗi cặp, siêu tham số được giữ cố định và trọng số được học lại theo dữ liệu đầu vào của từng cấu hình.
+
+### 4.1. Cặp Huber dùng dữ liệu đã biết khi thị trường đóng cửa
+
+Huber là hồi quy tuyến tính có phạt L2. Hàm mất mát gần bậc hai với sai số nhỏ và tăng tuyến tính khi sai số lớn, giúp giảm ảnh hưởng của các phiên biến động mạnh trong lúc học. Hai nhánh cùng biến đổi `open`, `high`, `low` thành log tỷ số so với giá đóng cửa hiện tại, lấy log của `close` và `ln(1 + volume)`. Các chỉ báo kỹ thuật khác được giữ nguyên. Bộ chuẩn hóa học trung bình và độ lệch chuẩn từ phần học của từng lượt. Khi fit Huber trên log return nhân 100, trọng số mỗi mẫu là giá đóng cửa hiện tại chia cho giá đóng cửa trung bình của phần học. Ở biến động nhỏ, cùng một sai lệch log return gây sai số tiền lớn hơn ở phiên có giá cao hơn.
+
+Sau khi Huber ước lượng log return, nhóm giữ một phần tư mức ước lượng rồi quy đổi về giá. Cách này thu dự báo về gần mốc Last-Close. Các thiết lập được định hình từ khảo sát Ridge, Huber và hồi quy phân vị trên Train trước lượt chấm Test của phiên bản này. Đây là khảo sát có phạm vi, với một số cách biến đổi đầu vào và mức regularization, thay vì tìm tối ưu trên toàn bộ tổ hợp.
+
+Ở Nhánh 2, cặp Huber dùng lợi nhuận VN-Index của chính phiên $t$ và độ lệch chuẩn log return chỉ số của 20 phiên tính đến $t$. Mốc phát dự báo của cấu hình này là sau khi cả giá FPT và giá VN-Index của phiên $t$ đã quan sát được. Hai cột này thay cho phiên bản trễ một ngày. Tám biến bổ trợ còn lại giữ quy tắc khả dụng ở mục 2.3. Số cột là 42. Vì vậy, kết quả Huber đo hiệu quả bổ trợ trong cách căn thời điểm của phương pháp này. Các cặp truyền thống ở trên vẫn đánh giá bộ bổ trợ theo quy tắc trễ ban đầu.
 
 ## 5. Thiết kế đánh giá
 
-Chia 85%/15% theo ngày mục tiêu, với 2.576 mẫu Train (07/08/2013–29/11/2023) và 455 mẫu Test (30/11/2023–30/09/2025). Mỗi dự báo dùng dữ liệu đến khi đóng cửa phiên liền trước ngày mục tiêu.
+Chia 85%/15% theo ngày mục tiêu, với 2.576 mẫu Train (07/08/2013–29/11/2023) và 455 mẫu Test (30/11/2023–30/09/2025). Mỗi dự báo dùng dữ liệu khả dụng sau khi các thị trường liên quan đã đóng cửa ở phiên liền trước ngày mục tiêu.
 
-1. **Cố định cách so sánh từ Train.** `TimeSeriesSplit(n_splits=5, gap=1)` mở rộng tập học qua 430, 859, 1.288, 1.717 và 2.146 hàng. Mỗi lượt chừa một hàng giữa tập học và 429 hàng kiểm định. Lấy RMSE log return trung bình nhỏ nhất để chọn siêu tham số và độ dài cửa sổ ở Nhánh 1, rồi dùng cùng thiết lập cho cấu hình tương ứng ở Nhánh 2. Mọi tham số chuẩn hóa được tính lại từ phần học của từng lượt và từng cấu hình.
-2. **Chọn mô hình dự báo và chấm Test.** Xếp hạng các cấu hình trong bảng chính bằng RMSE log return trung bình trên năm lượt CV. Huấn luyện từng cấu hình trên toàn bộ Train và giữ nguyên tham số trong Test. ARIMA và SARIMAX cập nhật trạng thái khi có kết quả thực tế, sau khi đã phát dự báo cho phiên đó. GRU lấy cửa sổ kết thúc tại phiên phát dự báo và giữ nguyên trọng số.
+1. **Cố định cách so sánh từ Train.** `TimeSeriesSplit(n_splits=5, gap=1)` mở rộng tập học qua 430, 859, 1.288, 1.717 và 2.146 hàng. Mỗi lượt chừa một hàng giữa tập học và 429 hàng kiểm định. Quy đổi dự báo log return về giá rồi chọn theo MAE giá trung bình qua năm lượt. Mọi tham số chuẩn hóa được tính lại từ phần học của từng lượt và từng cấu hình.
+2. **Chọn mô hình dự báo và chấm Test.** Xếp hạng các cấu hình trong bảng chính bằng MAE giá trung bình trên năm lượt CV. Huấn luyện từng cấu hình trên toàn bộ Train và giữ tham số đã học trong Test. ARIMA và SARIMAX cập nhật trạng thái khi có giá thực tế của phiên đã dự báo. GRU giữ nguyên trọng số và dùng cửa sổ kết thúc tại phiên phát dự báo.
 3. **Tạo dự báo sau snapshot.** Sau khi lưu điểm Test, huấn luyện lại mô hình được CV chọn trên toàn bộ phiên có nhãn. Tệp này được lưu riêng để dự báo sau phiên cuối. [Kế hoạch](../reports/experiment_plan.json) · [Ranh giới từng lượt CV](../reports/training_summary.json) · [Dự báo sau phiên 30/09/2025](../reports/latest_prediction.json)
 
-Các độ đo giá dùng đủ 455 phiên. Các độ đo hướng dùng 440 phiên đổi giá.
+Các độ đo giá dùng đủ 455 phiên Test. Gọi $e_t=\widehat C_t-C_t$ là sai số ở ngày mục tiêu $t$; gọi $\bar C$ là giá thực tế trung bình trong tập được chấm.
 
-- **MAE và RMSE giá** tính bằng nghìn VND/cổ phiếu. MAE là trung bình độ lệch tuyệt đối giữa giá dự báo và giá thực tế. RMSE lấy căn bậc hai sau khi tính trung bình bình phương sai số, nên nhạy hơn với sai số lớn.
-- **RMSE log return** áp dụng cùng công thức trên lợi nhuận logarit. Điểm CV báo trung bình ± độ lệch chuẩn mẫu qua năm lượt.
-- **Đúng hướng** là tỷ lệ dấu dự báo trùng dấu thực tế trong các phiên đổi giá. Dự báo đứng giá bị tính sai trên những phiên này.
-- **Dung sai ±1%** là tỷ lệ phiên mà độ lệch tuyệt đối chia giá thực tế không vượt 1%. Trung bình của các tỷ số sai lệch đó, tính theo phần trăm, là MAPE giá.
+- **MAE** là trung bình $|e_t|$ và là tiêu chí chính. MAE 1,10 tương ứng mức lệch tuyệt đối trung bình khoảng 1.100 đồng/cổ phiếu.
+- **RMSE** là căn bậc hai của trung bình $e_t^2$. Bình phương làm các phiên có sai số lớn ảnh hưởng mạnh hơn. RMSE và MAE cùng đơn vị nghìn đồng/cổ phiếu.
+- **R²** bằng $1-\sum_t e_t^2/\sum_t(C_t-\bar C)^2$. Mốc trong công thức là dự báo bằng giá trung bình của tập được chấm. Last-Close có thể cho R² cao vì giá của hai phiên liền nhau thường gần nhau.
+- **Mức cải thiện MAE so với Last-Close** bằng $100\times(1-\mathrm{MAE}_{\text{mô hình}}/\mathrm{MAE}_{\text{Last-Close}})$. Số dương nghĩa là giảm sai số tuyệt đối so với dùng giá phiên trước. Số âm nghĩa là sai số tăng.
 
-Tệp kết quả giữ thêm MAE/RMSE log return, MAPE giá và dung sai ±0,5% và ±2%. MAE/RMSE thích hợp hơn MAPE cho log return vì mục tiêu có thể bằng hoặc gần 0. [Đủ độ đo](../reports/all_test_metrics.csv) · [Ứng viên CV](../reports/cv_candidate_summary.csv) · [Kết quả từng lượt CV](../reports/cv_fold_metrics.csv)
+Điểm CV báo trung bình và độ lệch chuẩn mẫu của MAE giá qua năm lượt. Tệp kết quả giữ thêm MAE/RMSE trên log return, MAPE giá và ba ngưỡng dung sai (±0,5%, ±1%, ±2%). Dung sai ±1% là tỷ lệ phiên mà sai số tuyệt đối chia cho giá thực tế không vượt 1%. MAPE lấy trung bình các sai số tương đối đó. [Đủ độ đo](../reports/all_test_metrics.csv) · [Ứng viên CV](../reports/cv_candidate_summary.csv) · [Kết quả từng lượt CV](../reports/cv_fold_metrics.csv)
 
 ## 6. Kết quả hai nhánh
 
-### 6.1. Đối sánh chính giữa hai nhánh
+### 6.1. Đối sánh chính
 
-MAE giá tính bằng nghìn VND/cổ phiếu trên 455 phiên. Độ đúng hướng tính trên 440 phiên đổi giá. Chênh lệch lấy Nhánh 2 trừ Nhánh 1, do đó giá trị dương ở cột độ đúng hướng là cải thiện, còn giá trị dương ở cột MAE là sai số tăng.
+MAE và RMSE tính bằng nghìn đồng/cổ phiếu trên 455 phiên Test. Cột chênh lệch MAE bằng điểm Nhánh 2 trừ điểm Nhánh 1. Số âm biểu thị MAE thấp hơn khi thêm dữ liệu.
 
-| Phương pháp | Đúng hướng N1 | Đúng hướng N2 | Chênh lệch (điểm %) | MAE giá N1 | MAE giá N2 | Chênh lệch MAE |
-|---|---:|---:|---:|---:|---:|---:|
-| Last-Close (mốc chung) | 0,00% | 0,00% | 0,00 | 1,1097 | 1,1097 | 0,0000 |
-| Ridge | 48,41% | 47,27% | −1,14 | 1,1229 | 1,1517 | +0,0288 |
-| XGBoost | 52,95% | 52,95% | 0,00 | 1,1100 | 1,1167 | +0,0067 |
-| GRU (60 phiên) | 49,77% | 49,32% | −0,45 | 1,1114 | 1,1159 | +0,0045 |
-| ARIMA / SARIMAX | 52,27% | 52,27% | 0,00 | 1,1106 | 1,2753 | +0,1647 |
+| Phương pháp | MAE N1 ↓ | MAE N2 ↓ | MAE N2 − N1 | RMSE N1 ↓ | RMSE N2 ↓ | R² N1 ↑ | R² N2 ↑ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Last-Close (mốc chung) | 1,1097 | 1,1097 | 0,0000 | 1,5623 | 1,5623 | 0,9888 | 0,9888 |
+| Ridge | 1,1229 | 1,1517 | +0,0288 | 1,5794 | 1,6049 | 0,9886 | 0,9882 |
+| XGBoost | 1,1100 | 1,1167 | +0,0067 | 1,5610 | 1,5730 | 0,9888 | 0,9887 |
+| GRU (20 phiên) | 1,1131 | 1,1158 | +0,0027 | 1,5624 | 1,5706 | 0,9888 | 0,9887 |
+| ARIMA / SARIMAX | 1,1105 | 1,2783 | +0,1679 | 1,5644 | 1,7452 | 0,9888 | 0,9861 |
+| Huber hiệu chỉnh | 1,1061 | 1,1166 | +0,0105 | 1,5586 | 1,5674 | 0,9889 | 0,9888 |
 
-Điểm tổng hợp bằng nhau vẫn có thể che những thay đổi ở từng phiên. XGBoost đúng 233/440 phiên ở cả hai nhánh. Khi thêm dữ liệu, mô hình đúng thêm 18 phiên từng bị dự báo sai và sai thêm 18 phiên từng được dự báo đúng. ARIMA và SARIMAX đều dự báo tăng ở cả 455 phiên, nên cùng đúng 230/440 phiên đổi giá. Tuy cùng dấu, biên độ SARIMAX ước lượng khác, khiến MAE giá tăng 0,1647 nghìn VND/cổ phiếu. [Bảng theo cặp](../reports/branch_comparison.csv) · [Dự báo từng phiên](../reports/test_predictions.csv) · [Biểu đồ ARIMA/SARIMAX](../figures/statistical_extension_prices.png)
+Trong bốn cặp đối chứng truyền thống, 0 cặp giảm MAE khi đưa thêm dữ liệu với cách căn trễ của các cặp đó. Với Huber, MAE trên Train CV của Nhánh 1 và Nhánh 2 lần lượt là 0,266021 và 0,265568. Nhánh 2 có MAE thấp hơn ở 4/5 lượt CV. Trên Test, MAE của cặp Huber tăng 0,947% (1,1061 → 1,1166). So với Last-Close, mức cải thiện MAE của Huber Nhánh 2 là −0,622%. [Bảng đối sánh ghép cặp](../reports/branch_comparison.csv) · [Kết quả từng lượt CV](../reports/cv_fold_metrics.csv)
 
-Ridge mất ròng 5 phiên đúng hướng khi chuyển sang Nhánh 2, GRU mất ròng 2 phiên. RMSE log return trên Test cũng tăng ở mọi cặp. Ví dụ, Ridge tăng từ 0,017204 lên 0,017495, còn GRU tăng từ 0,017052 lên 0,017115. Last-Close trả về giá hôm nay ở mọi phiên. Cách này cho sai số giá trung bình thấp dù đúng hướng bằng 0% trên các phiên có thay đổi. [Bảng chính đủ độ đo](../reports/main_benchmark.csv)
+Cấu hình có MAE Test nhỏ nhất trong bảng chính là Huber hiệu chỉnh (Nhánh 1), với 1,1061 nghìn đồng/cổ phiếu. Mô hình dùng để dự báo sau snapshot được quyết định bằng Train CV. R² của Last-Close là 0,9888 trên Test, cho thấy mức nền cao khi đã quan sát giá phiên trước. Chênh lệch nhỏ về MAE cần được đọc theo số tiền và theo đúng giai đoạn chấm.
 
-![So sánh điểm CV, sai số giá và độ đúng hướng giữa hai nhánh](../figures/main_benchmark_metrics.png)
+![MAE giá trong CV, MAE và RMSE giá trên Test của hai nhánh](../figures/main_benchmark_metrics.png)
 
-Mỗi điểm là một dự báo một bước có giá phiên trước làm mốc. Vì vậy, các đường dự báo thường sát nhau trên thang giá. Dùng MAE và RMSE trong bảng để so độ lệch, và dùng tỷ lệ đúng hướng để xem mô hình có nhận ra chiều biến động hay không.
+Mỗi điểm trên đồ thị là dự báo một bước có giá đóng cửa phiên trước làm mốc. Bảng sai số cho biết phần khác biệt giữa các đường dự báo vốn nằm gần nhau.
 
-![Giá thực tế và dự báo, toàn Test và 80 phiên cuối](../figures/main_benchmark_prices.png)
+![Giá thực tế và dự báo, toàn Test và phần phóng to](../figures/main_benchmark_prices.png)
 
-### 6.2. Phân tích bổ sung — XGBoost với 38 biến
+### 6.2. Phân tích bổ sung · XGBoost với 38 biến
 
-| Đầu vào XGBoost | Test RMSE log return ↓ | Test MAE giá ↓ | Số phiên đúng hướng / 440 | Đúng hướng ↑ |
-|---|---:|---:|---:|---:|
-| Giá và kỹ thuật (32) | **0,017012** | **1,1100** | 233 | 52,95% |
-| Thêm thị trường và vĩ mô (38) | 0,017121 | 1,1164 | **242** | **55,00%** |
-| Thêm tài chính FPT (42) | 0,017148 | 1,1167 | 233 | 52,95% |
+| Đầu vào XGBoost | MAE ↓ | RMSE ↓ | R² ↑ | Cải thiện MAE so Last-Close |
+| --- | ---: | ---: | ---: | ---: |
+| 32 · FPT | 1,1100 | 1,5610 | 0,9888 | −0,024% |
+| 38 · Thêm thị trường và vĩ mô | 1,1164 | 1,5707 | 0,9887 | −0,601% |
+| 42 · Thêm tài chính FPT | 1,1167 | 1,5730 | 0,9887 | −0,631% |
 
-Ba cấu hình dùng cùng siêu tham số học trên bộ 32 biến. Bộ 38 dự báo đúng chiều nhiều hơn 9 phiên so với bộ 32, nhưng có RMSE log return và MAE giá cao hơn. Đúng dấu và ước lượng sát độ lớn biến động là hai tiêu chí khác nhau. [Bảng đủ độ đo](../reports/ablation.csv)
+Ba cấu hình dùng cùng thiết lập XGBoost. Phép đối sánh cho thấy tác động của từng lượt thêm dữ liệu theo nhóm trong cách căn thời điểm chuẩn. [Kết quả chi tiết](../reports/ablation.csv)
 
-![XGBoost theo ba cấp dữ liệu](../figures/ablation_metrics.png)
+### 6.3. Phân tích bổ sung · Cửa sổ GRU
 
-### 6.3. Phân tích bổ sung — Cửa sổ GRU
+| Cửa sổ | MAE CV ↓ | MAE Test ↓ | RMSE Test ↓ | R² Test ↑ |
+| --- | ---: | ---: | ---: | ---: |
+| GRU L=20 | 0,271102 ± 0,208579 | 1,1131 | 1,5624 | 0,9888 |
+| GRU L=60 | 0,271118 ± 0,209001 | 1,1114 | 1,5618 | 0,9888 |
 
-| Cửa sổ | CV RMSE log return ↓ | Test MAE giá ↓ | Đúng hướng ↑ | Dung sai ±1% ↑ |
-|---|---:|---:|---:|---:|
-| 20 phiên | 0,016068 ± 0,002157 | 1,1131 | 49,09% | **56,26%** |
-| 60 phiên | **0,016054 ± 0,002182** | **1,1114** | **49,77%** | 55,16% |
+Nhóm chọn cửa sổ 20 phiên trên Nhánh 1 bằng MAE giá trung bình qua CV. Hai nhánh giữ cùng cửa sổ ở đối sánh chính. [Kết quả cửa sổ](../reports/lookback.csv)
 
-CV trên Nhánh 1 chọn cửa sổ 60 phiên với chênh lệch RMSE log return trung bình khoảng 0,000014. Hai nhánh dùng cửa sổ 60 phiên cho đối sánh chính. Ở Nhánh 1, cửa sổ 20 phiên có tỷ lệ trong dung sai ±1% cao hơn trên Test. Hai cửa sổ dùng cùng kiến trúc, seed và số lượt học. [Kết quả cửa sổ trên Nhánh 1](../reports/lookback.csv)
-
-![Khảo sát cửa sổ GRU](../figures/lookback_metrics.png)
-
-Đối sánh chính có 9 cấu hình duy nhất, gồm một Last-Close dùng chung và bốn cặp. XGBoost 38 biến và GRU 20 phiên bổ sung hai cấu hình Test, nâng tổng số lên 11. Bản ARIMA học lại trên toàn bộ dữ liệu có nhãn ước lượng giá đóng cửa phiên kế tiếp là 82,6189 nghìn VND/cổ phiếu, tăng 0,0956% từ mức 82,5400 ở cuối ngày 30/09/2025. Bản này minh họa đầu ra sau mốc dữ liệu. [Danh mục cấu hình đánh giá](../reports/evaluation_manifest.json) · [Dự báo phiên kế tiếp](../reports/latest_prediction.json)
+Bảng chính có 11 cấu hình duy nhất. Hai phân tích bổ sung nâng tổng số lên 13 cấu hình Test. Sau khi đánh giá, nhóm học lại Huber hiệu chỉnh (Nhánh 2) trên toàn bộ mẫu có nhãn. Khi quan sát giá 82,5400 ở phiên 30/09/2025, bản học lại cho dự báo phiên kế tiếp 82,5812 nghìn đồng/cổ phiếu. [Danh mục cấu hình](../reports/evaluation_manifest.json) · [Dự báo phiên kế tiếp](../reports/latest_prediction.json)
 
 ## 7. Giải thích mô hình và phân tích lỗi
 
-### 7.1. Permutation Importance
+### 7.1. Permutation Importance trên giá
 
-Với XGBoost của mỗi nhánh đã học trên Train, xáo trộn riêng từng cột Test 10 lần rồi đo mức tăng RMSE log return. Mức tăng lớn cho thấy dự báo của mô hình phụ thuộc nhiều hơn vào cột đó trong phép thử. Điểm âm nghĩa là sai số giảm sau khi xáo trộn. Cả hai nhánh có cùng ba cột đứng đầu là `ema_10_ratio`, `macd_ratio` và `return_5d`. Ở Nhánh 2, lợi nhuận VN-Index một phiên đứng thứ tư, với mức tăng RMSE log return trung bình khoảng 0,0000207. Thứ hạng này mô tả mức độ mô hình sử dụng tín hiệu trên Test. Chất lượng thêm cả nhóm biến được đánh giá riêng ở bảng đối sánh chính. [Kết quả Nhánh 1](../reports/permutation_importance.csv) · [Kết quả Nhánh 2](../reports/permutation_importance_financial.csv)
+Với XGBoost ở từng nhánh, nhóm xáo trộn một cột đầu vào trên Test 10 lần và đo mức tăng MAE giá. Giá đóng cửa dùng để quy đổi vẫn gắn với phiên ban đầu kể cả khi cột giá trong đầu vào bị tráo. Nhánh 1 có mức tăng MAE trung bình lớn nhất khi tráo `volatility_5d` (0,002648 nghìn đồng/cổ phiếu), còn ở Nhánh 2 là `return_1d` (0,002319). Điểm âm biểu thị MAE giảm sau khi tráo. Các điểm mô tả mức phụ thuộc của XGBoost trong phép thử. [Kết quả Nhánh 1](../reports/permutation_importance.csv) · [Kết quả Nhánh 2](../reports/permutation_importance_financial.csv)
 
 ![Permutation Importance của XGBoost Nhánh 1](../figures/permutation_importance.png)
 
@@ -226,15 +231,15 @@ Với XGBoost của mỗi nhánh đã học trên Train, xáo trộn riêng từ
 
 ### 7.2. Ba ca sai số giá lớn nhất
 
-Ba phiên có sai số giá tuyệt đối lớn nhất của ARIMA. Các cột giá tính bằng nghìn VND/cổ phiếu. [Bảng ca lỗi](../reports/error_cases.csv)
+Ba phiên dưới đây có sai số tuyệt đối lớn nhất của cấu hình được Train CV chọn (Huber hiệu chỉnh, Nhánh 2). Giá tính bằng nghìn đồng/cổ phiếu.
 
-| Ngày mục tiêu | Giá hôm trước | Giá thực tế | Giá dự báo | Sai số tuyệt đối | FPT thực tế | VN-Index cùng phiên |
-|---|---:|---:|---:|---:|---:|---:|
-| 03/04/2025 | 93,3561 | 86,8508 | 93,4497 | 6,5990 | −6,97% | −6,68% |
-| 16/04/2025 | 88,7678 | 82,5641 | 88,8568 | 6,2926 | −6,99% | −1,42% |
-| 03/02/2025 | 117,3808 | 111,3369 | 117,4984 | 6,1616 | −5,15% | −0,95% |
+| Ngày mục tiêu | Giá phiên trước | Giá thực tế | Giá dự báo | Sai số tuyệt đối |
+| --- | ---: | ---: | ---: | ---: |
+| 03/04/2025 | 93,3561 | 86,8508 | 93,5169 | 6,6661 |
+| 16/04/2025 | 88,7678 | 82,5641 | 88,8556 | 6,2915 |
+| 08/04/2025 | 86,4691 | 80,4253 | 86,7029 | 6,2776 |
 
-Cả ba phiên FPT giảm mạnh trong khi ARIMA(0,0,0) dự báo tăng khoảng 0,10%. Ngày 03/04/2025, FPT và VN-Index cùng giảm trên 6%. Ngày 16/04, FPT giảm 6,99% và VN-Index giảm 1,42%. Sau kỳ nghỉ, đầu vào 24/01 dự báo phiên 03/02. Các số VN-Index cùng phiên chỉ mô tả bối cảnh sau khi chấm.
+Phiên 03/04/2025 cho thấy dự báo một bước có thể lệch mạnh khi giá thực tế rời xa mức phiên trước. Dùng Last-Close riêng ở phiên này sẽ có sai số 6,5054 nghìn đồng/cổ phiếu. [Bảng ca lỗi](../reports/error_cases.csv)
 
 ### Phụ lục bổ trợ
 

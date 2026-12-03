@@ -60,13 +60,15 @@ Last-Close dùng giá đóng cửa làm mốc chung. ARIMA học từ chuỗi lo
 
 Giá VN-Index, USD/VND và vàng được dùng sau một ngày lịch, tối đa 10 ngày từ lúc khả dụng. Báo cáo tài chính dùng theo giả định cuối quý cộng 45 ngày, giữ tối đa 150 ngày. CPI và GDP dùng theo giả định cuối năm cộng 180 ngày, giữ tối đa 550 ngày. Ví dụ số 2024 dùng từ phiên 30/06/2025 theo quy tắc này. Ghép lùi theo thời điểm khả dụng. Số CPI 3,6211 được hiểu là 3,6211%. Các ngày công bố và phiên bản số liệu lịch sử chưa xác minh đầy đủ.
 
+Riêng cặp Huber, Nhánh 2 thay hai đặc trưng VN-Index bằng lợi nhuận log và độ biến động 20 phiên tính đến **đúng phiên đầu vào**. Điểm phát dự báo là sau khi đã có mức đóng cửa của cả FPT và VN-Index. Thiếu mốc VN-Index tương ứng thì chương trình báo lỗi. Tỷ giá, vàng và các biến quý/năm tiếp tục dùng quy tắc khả dụng ở trên.
+
 Các đặc trưng kỹ thuật được giải thích bằng công thức và ví dụ riêng. [EDA và đặc trưng](../docs/EDA_VA_DAC_TRUNG.md)
 
 ## 4. Kiểm tra độ phủ và tái lập
 
 - Tập chung có 60 phiên đầu vào đủ 42 biến cho mỗi dự báo. Từ 15/05/2013 đến cutoff, các phiên trong bảng bổ trợ đủ biến, và pipeline báo lỗi nếu xuất hiện khoảng trống.
 - Bản giá có ba bất nhất OHLC trước 2010. Chúng nằm ngoài tập chung. Một mốc VN-Index còn lệch trước 2013 và 22 quý thiếu trước 2013 được ghi trong kiểm toán.
-- Cả hai nhánh dùng cùng 2.576 mẫu Train và 455 mẫu Test theo ngày mục tiêu, để chênh lệch điểm giữa hai bộ biến không đến từ khác biệt giai đoạn đánh giá. Hướng dự báo được suy từ dấu của log return. [Báo cáo thực nghiệm](../docs/REPORT.md)
+- Cả hai nhánh dùng cùng 2.576 mẫu Train và 455 mẫu Test theo ngày mục tiêu, để chênh lệch điểm giữa hai bộ biến không đến từ khác biệt giai đoạn đánh giá. Mô hình dùng log return để quy đổi về giá đóng cửa phiên sau. [Báo cáo thực nghiệm](../docs/REPORT.md)
 
 ```bash
 python src/fetch_data.py --verify

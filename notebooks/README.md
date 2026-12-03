@@ -11,7 +11,7 @@ python -m pip install -r requirements-notebooks.txt
 python -m jupyter lab
 ```
 
-Trên Colab, ô chuẩn bị sẽ lấy mã dự án nếu cần và cài thư viện. Các lệnh mặc định dùng bộ dữ liệu đã lưu. Notebook 00 và 06 ghi lại tệp mô hình và báo cáo. Nếu chỉ đọc kết quả, mở các liên kết trong bảng. Để dự báo hay giải thích sau khi đổi dữ liệu, chạy xong notebook 06 rồi mở notebook 07 hoặc 09.
+Trên Colab, tải lên bản lưu của nhánh dự báo giá rồi giải nén sao cho `src/`, `data/` và `requirements.txt` nằm trong `/content/fpt-stock-trends-prediction/`. Ô đầu sẽ nhận diện bản này và cài thư viện. Notebook 00 và 06 ghi lại tệp mô hình và báo cáo. Để dự báo hay giải thích sau khi đổi dữ liệu, chạy xong notebook 06 rồi mở notebook 07 hoặc 09.
 
 ## Chọn notebook theo phần muốn xem
 
@@ -20,9 +20,9 @@ Trên Colab, ô chuẩn bị sẽ lấy mã dự án nếu cần và cài thư v
 | [01 — Giá FPT](01_fetch_data.ipynb) | Xác minh bản giá OHLCV từ 2007 đến 30/09/2025 | [CSV giá](../data/raw/fpt/fpt_historical_price.csv) |
 | [02 — Dữ liệu bổ trợ](02_fetch_supplemental.ipynb) | Căn ngày hiệu lực và kiểm tra độ phủ của dữ liệu thị trường, vĩ mô và tài chính FPT | [Kiểm toán dữ liệu](../reports/data_quality_review.json) |
 | [03 — EDA](03_eda.ipynb) | Kiểm tra nến giá, xem giá, khối lượng và lợi nhuận | [Kiểm toán giá FPT](../reports/data_audit.json) |
-| [04 — Đặc trưng và mục tiêu](04_features.ipynb) | Tạo 32 biến từ giá/khối lượng, tính log return và quy đổi về giá/hướng | [Công thức và ví dụ](../docs/EDA_VA_DAC_TRUNG.md) |
+| [04 — Đặc trưng và mục tiêu](04_features.ipynb) | Tạo 32 biến từ giá/khối lượng, tính log return và quy đổi về giá đóng cửa | [Công thức và ví dụ](../docs/EDA_VA_DAC_TRUNG.md) |
 | [05 — Chia thời gian](05_prepare.ipynb) | Tạo tập chung 3.031 nhãn, chia 2.576 Train và 455 Test, xem 5 lượt kiểm định trong Train | [Ranh giới và số hàng](../reports/training_summary.json) |
-| [06 — Huấn luyện](06_train.ipynb) | Đối sánh hai nhánh theo từng họ mô hình. Xem thêm khảo sát XGBoost với 38 biến và GRU với hai độ dài cửa sổ | [Bảng chính](../reports/branch_comparison.csv) · [Toàn bộ điểm Test](../reports/all_test_metrics.csv) |
+| [06 — Huấn luyện](06_train.ipynb) | Đối sánh MAE, RMSE và R² giá giữa hai nhánh. Có cặp Huber hiệu chỉnh. Xem thêm khảo sát XGBoost với 38 biến và GRU với hai độ dài cửa sổ | [Bảng chính](../reports/branch_comparison.csv) · [Toàn bộ điểm Test](../reports/all_test_metrics.csv) |
 | [07 — Dự báo](07_predict.ipynb) | Dùng mô hình được chọn qua CV và học lại để dự báo sau phiên 30/09/2025 | [Dự báo đã lưu](../reports/latest_prediction.json) |
 | [08 — Chuỗi thời gian](08_time_series_analysis.ipynb) | Đọc ADF, KPSS, ACF/PACF và hình phân rã STL | [Kết quả kiểm định](../reports/stationarity_tests.csv) · [Hình ACF/PACF](../figures/12_acf_pacf.png) |
 | [09 — Giải thích](09_explain.ipynb) | Tráo từng biến để đo ảnh hưởng lên sai số, đọc ca lỗi và phần SHAP bổ trợ | [Mức độ quan trọng](../figures/permutation_importance.png) · [Ca lỗi](../reports/error_cases.csv) |

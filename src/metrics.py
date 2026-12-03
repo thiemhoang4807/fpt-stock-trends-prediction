@@ -1,14 +1,7 @@
-"""One regression forecast yields a price and a signed direction (-1, 0, +1)."""
+"""Evaluate next-session closing prices and their internal log-return forecasts."""
 
 import numpy as np
-from sklearn.metrics import mean_absolute_error, mean_squared_error
-
-
-def direction_from_return(values):
-    values = np.asarray(values, dtype=float)
-    if not np.isfinite(values).all():
-        raise ValueError("Forecast log returns must be finite")
-    return np.sign(values).astype(int)
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 
 def restore_price(current_close, predicted_log_return):
@@ -16,7 +9,8 @@ def restore_price(current_close, predicted_log_return):
     returns = np.asarray(predicted_log_return, dtype=float)
     if not np.isfinite(close).all() or (close <= 0).any():
         raise ValueError("Current close must be finite and positive")
-    direction_from_return(returns)
+    if not np.isfinite(returns).all():
+        raise ValueError("Forecast log returns must be finite")
     with np.errstate(over="raise", invalid="raise"):
         result = close * np.exp(returns)
     if not np.isfinite(result).all() or (result <= 0).any():
@@ -30,23 +24,20 @@ def price_metrics(actual, predicted, current_close):
     ]
     if not (actual.shape == predicted.shape == current.shape) or not actual.size:
         raise ValueError("Nonempty arrays must have matching shapes")
-    if not np.isfinite([actual, predicted, current]).all() or (actual <= 0).any():
+    if not np.isfinite([actual, predicted, current]).all() or any(
+        (prices <= 0).any() for prices in (actual, predicted, current)
+    ):
         raise ValueError("Invalid metric inputs")
-    actual_direction = np.sign(actual - current)
-    predicted_direction = np.sign(predicted - current)
-    nonflat = actual_direction != 0
     relative_error = np.abs(predicted - actual) / actual
+    mae = float(mean_absolute_error(actual, predicted))
+    baseline_mae = float(mean_absolute_error(actual, current))
     result = {
-        "mae": float(mean_absolute_error(actual, predicted)),
+        "mae": mae,
         "rmse": float(np.sqrt(mean_squared_error(actual, predicted))),
+        "r2": float(r2_score(actual, predicted)) if actual.size >= 2 else np.nan,
         "mape_percent": float(relative_error.mean() * 100),
-        "directional_accuracy_nonflat_percent": (
-            float(
-                (predicted_direction[nonflat] == actual_direction[nonflat]).mean() * 100
-            )
-            if nonflat.any()
-            else float("nan")
-        ),
+        "baseline_mae": baseline_mae,
+        "mae_skill_percent": (1 - mae / baseline_mae) * 100 if baseline_mae else np.nan,
     }
     for label, tolerance in [("0_5", 0.005), ("1", 0.01), ("2", 0.02)]:
         result[f"tolerance_accuracy_{label}_percent"] = float(
@@ -62,22 +53,9 @@ def evaluate_returns(frame, predicted):
     prices = restore_price(frame.current_close, predicted)
     result = price_metrics(frame.next_close, prices, frame.current_close)
     actual = frame.next_log_return.to_numpy(dtype=float)
-    # Compare signs directly; never change an exact zero into the up class.
-    nonflat = actual != 0
-    result["directional_accuracy_nonflat_percent"] = (
-        float(
-            (
-                direction_from_return(predicted)[nonflat] == np.sign(actual[nonflat])
-            ).mean()
-            * 100
-        )
-        if nonflat.any()
-        else float("nan")
-    )
     result.update(
         log_return_mae=float(mean_absolute_error(actual, predicted)),
         log_return_rmse=float(np.sqrt(mean_squared_error(actual, predicted))),
         evaluation_rows=len(frame),
-        nonflat_rows=int(nonflat.sum()),
     )
     return result

@@ -38,23 +38,23 @@ def _draw_pipeline_overview(output_path: Path) -> None:
     """Show the shared evaluation and the two inputs compared in the report."""
     fig, ax = plt.subplots(figsize=(11.7, 6.1), layout="constrained")
     ax.set_axis_off()
-    fig.suptitle("Dự báo cổ phiếu FPT ở phiên kế tiếp", fontsize=17, weight="bold")
+    fig.suptitle("Dự báo giá đóng cửa FPT ở phiên kế tiếp", fontsize=17, weight="bold")
     boxes = [
         (0.50, 0.90, "Dữ liệu đã có tại cuối phiên t\nCùng lịch giao dịch, đến 30/09/2025", "#EEF2F6"),
         (
             0.26, 0.62,
-            "NHÁNH 1 · 32 BIẾN\nGiá, khối lượng và kỹ thuật FPT\nRidge · XGBoost · GRU · ARIMA¹",
+            "NHÁNH 1 · 32 BIẾN\nGiá, khối lượng và kỹ thuật FPT\nRidge · XGBoost · GRU · Huber · ARIMA¹",
             "#DCEAF7",
         ),
         (
             0.74, 0.62,
-            "NHÁNH 2 · 42 BIẾN\nThêm 6 biến thị trường, vĩ mô + 4 biến tài chính FPT\nRidge · XGBoost · GRU · SARIMAX¹",
+            "NHÁNH 2 · 42 BIẾN\nThêm 6 biến thị trường, vĩ mô + 4 biến tài chính FPT\nRidge · XGBoost · GRU · Huber · SARIMAX¹",
             "#FCE9D8",
         ),
-        (0.50, 0.34, "2.576 mẫu Train · CV 5 lượt · 455 mẫu Test dùng chung\nLast-Close là mốc giữ giá cho cả hai nhánh", "#E4F1E5"),
+        (0.50, 0.34, "2.576 mẫu Train · chọn theo MAE qua 5 lượt CV\n455 mẫu Test · so với Last-Close giữ giá", "#E4F1E5"),
         (
             0.50, 0.13,
-            "Dự báo một log return cho phiên t+1\nQuy đổi về giá đóng cửa và suy ra hướng biến động",
+            "Ước lượng log return phiên t+1\nQuy đổi về giá đóng cửa, chấm MAE, RMSE và R²",
             "#FFF2CC",
         ),
     ]
@@ -94,12 +94,6 @@ def _draw_pipeline_overview(output_path: Path) -> None:
 def run_eda(input_path: Path, figures_dir: Path, reports_dir: Path) -> dict:
     data = load_price_data(input_path)
     daily_return = data["close"].pct_change().dropna()
-    next_return = data["close"].shift(-1) / data["close"] - 1.0
-    counts = {
-        "up": int(next_return.gt(0.0).sum()),
-        "down": int(next_return.lt(0.0).sum()),
-        "unchanged": int(np.isclose(next_return.fillna(np.nan), 0.0).sum()),
-    }
     ohlc_errors = _ohlc_violations(data)
     figures_dir.mkdir(parents=True, exist_ok=True)
     reports_dir.mkdir(parents=True, exist_ok=True)
@@ -135,17 +129,6 @@ def run_eda(input_path: Path, figures_dir: Path, reports_dir: Path) -> dict:
     plt.grid(axis="y", alpha=0.2)
     plt.tight_layout()
     plt.savefig(figures_dir / "03_daily_return_distribution.png", dpi=160)
-    plt.close()
-
-    class_labels = ["Giảm", "Tăng", "Không đổi"]
-    class_values = [counts["down"], counts["up"], counts["unchanged"]]
-    plt.figure(figsize=(7, 4.5))
-    plt.bar(class_labels, class_values, color=["#C85B55", "#368C68", "#9AA3AD"])
-    plt.title("Hướng biến động đóng cửa ở phiên kế tiếp")
-    plt.ylabel("Số phiên")
-    plt.grid(axis="y", alpha=0.2)
-    plt.tight_layout()
-    plt.savefig(figures_dir / "04_next_session_class_balance.png", dpi=160)
     plt.close()
 
     q = daily_return.quantile([0.01, 0.25, 0.5, 0.75, 0.99])
@@ -192,12 +175,10 @@ def run_eda(input_path: Path, figures_dir: Path, reports_dir: Path) -> dict:
         "daily_return_mean": float(daily_return.mean()),
         "daily_return_std": float(daily_return.std(ddof=1)),
         "daily_return_quantiles": {str(k): float(v) for k, v in q.items()},
-        "next_session_direction_counts": counts,
         "figures": [
             "figures/01_fpt_close.png",
             "figures/02_fpt_volume.png",
             "figures/03_daily_return_distribution.png",
-            "figures/04_next_session_class_balance.png",
         ],
     }
     summary["regression_target"] = "next_log_return = ln(next_close/current_close)"

@@ -20,7 +20,7 @@ Ký hiệu dùng xuyên suốt:
 | `std` | Mức độ các số phân tán quanh trung bình | Độ lệch chuẩn |
 | `ln` và `exp` | Logarit tự nhiên và phép tính ngược của nó | `ln(1.01)` khoảng 0.00995; `exp(0.00995)` khoảng 1.01 |
 
-**Đặc trưng** là thông tin đưa vào mô hình. **Mục tiêu/nhãn** là đáp án muốn mô hình học cách dự đoán. `next_close`, `next_return`, `next_log_return`, `target_date` và `direction` nằm trong bảng để học mục tiêu, chấm kết quả hoặc quản lý ngày. Các cột đầu vào được khai báo riêng cho hai nhánh 32 và 42 biến cùng cấu hình phụ 38 biến.
+**Đặc trưng** là thông tin đưa vào mô hình. **Mục tiêu/nhãn** là đáp án muốn mô hình học cách dự đoán. `next_close`, `next_return`, `next_log_return` và `target_date` nằm trong bảng để học mục tiêu, chấm kết quả hoặc quản lý ngày. Các cột đầu vào được khai báo riêng cho hai nhánh 32 và 42 biến cùng cấu hình phụ 38 biến.
 
 ## 2. EDA: xem dữ liệu để trả lời câu hỏi nào?
 
@@ -52,7 +52,6 @@ Nếu một hàng vi phạm, công thức nến có thể cho kết quả khó d
 | [Giá đóng cửa](../figures/01_fpt_close.png) | Mức giá có thay đổi lớn giữa các giai đoạn? | Trục ngang là ngày, trục dọc là nghìn VND/cổ phiếu theo snapshot. Mức giá cao hơn không tự có nghĩa phiên kế tiếp sẽ tăng. |
 | [Khối lượng](../figures/02_fpt_volume.png) | Thanh khoản có tăng dần hoặc xuất hiện phiên đột biến? | Trục khối lượng dùng thang `symlog`: phần lớn được nén giống log để nhìn được cả số nhỏ và số rất lớn, nhưng vẫn hiển thị được số 0. Khoảng cách trên hình không phải chênh lệch tuyến tính. |
 | [Phân phối lợi nhuận](../figures/03_daily_return_distribution.png) | Đa số phiên đổi ít hay nhiều? Có đuôi biến động lớn? | Mỗi cột đếm số phiên rơi vào một khoảng lợi nhuận; đường 0 phân biệt tăng/giảm. Đây là lợi nhuận đơn từ đóng cửa hôm trước đến hôm nay. |
-| [Số phiên tăng/giảm/đứng giá](../figures/04_next_session_class_balance.png) | Nếu luôn nói “tăng” thì đúng được bao nhiêu? | Có 2.118 chuyển tiếp tăng, 2.074 giảm, 476 không đổi trong 4.668 chuyển tiếp. Không thể lấy tỷ lệ này thay cho tỷ lệ trên riêng tập Test. |
 
 Số liệu mô tả toàn snapshot: lợi nhuận đơn trung bình **0.0644%/phiên**, độ lệch chuẩn **1.9193%/phiên**; nhỏ nhất **−6.9896%**, lớn nhất **+6.9922%**. Phân vị 1% là −4.9473%, phân vị 99% là +4.9717%. “Phân vị 1%” nghĩa là khoảng 1% số quan sát nằm dưới ngưỡng này; không phải xác suất cố định của một phiên tương lai.
 
@@ -324,7 +323,7 @@ Khối lượng phiên 4→5 từ 140 xuống 130: log-volume change là `ln(131
 - Khoảng trống mở cửa: `12.5/14−1≈−0.10714`, tức thấp hơn đóng cửa phiên trước 10.714%.
 - Vị trí đóng: `(13−12)/(14−12)=0.5`, đúng giữa biên độ ngày.
 
-Một ngày có thể có thân nến dương nhưng vẫn giảm so với đóng cửa hôm trước. Vì thế thân nến và nhãn hướng phiên kế tiếp là hai đại lượng khác nhau.
+Một ngày có thể có thân nến dương nhưng vẫn giảm so với đóng cửa hôm trước. Thân nến mô tả giao dịch của chính phiên đang xét.
 
 ## 6. Từ công thức thành bảng học máy: thiếu dữ liệu được xử lý ra sao?
 
@@ -334,7 +333,7 @@ SMA50 cần 50 giá. Tại phiên đầu tiên chỉ có 1 giá, không thể t�
 
 Snapshot có 4.671 hàng. Hai ngày HOSE đóng cửa 23–24/01/2018 được bỏ trước khi tạo đặc trưng. Bảng kỹ thuật có **4.620 hàng** bắt đầu ở ngày đầu vào **20/03/2007**, tức 49 hàng đầu chưa đủ chỉ báo dài nhất. Trong dữ liệu khác, khoảng giá/khối lượng hoàn toàn không đổi có thể làm mẫu số bằng 0 và tạo thêm hàng không hợp lệ; không được mặc định rằng mọi lần chạy đều chỉ mất 49 hàng.
 
-Bảng kỹ thuật giữ hàng cuối 30/09/2025 dù chưa có đáp án phiên sau. Vì vậy có 4.620 hàng đủ đặc trưng nhưng chỉ **4.619 hàng có nhãn**. Không điền nhãn chưa biết bằng 0: đó sẽ thành một đáp án đứng giá giả.
+Bảng kỹ thuật giữ hàng cuối 30/09/2025 dù chưa có đáp án phiên sau. Vì vậy có 4.620 hàng đủ đặc trưng nhưng chỉ **4.619 hàng có nhãn**. Không điền nhãn chưa biết bằng 0: giá trị 0 sẽ tạo ra một nhãn sai vì nó tương đương giả định giá phiên sau bằng giá hiện tại.
 
 ### 6.2. Vì sao so sánh thực nghiệm bắt đầu muộn hơn năm 2007?
 
@@ -389,11 +388,11 @@ Sau khi tạo đặc trưng:
 
 $$next\_log\_return=\ln(82.54/84.75625)\approx-0.02649647.$$
 
-Lợi nhuận đơn tương ứng là `82.54/84.75625−1≈−0.02614851`, tức −2.6149%; nhãn hướng suy ra là −1 (giảm). Hai số −0.02649647 và −0.02614851 gần nhau nhưng không giống nhau.
+Lợi nhuận đơn tương ứng là `82.54/84.75625−1≈−0.02614851`, tức −2.6149%. Hai số −0.02649647 và −0.02614851 gần nhau nhưng không giống nhau.
 
 Điểm cần kiểm tra khi mở bảng: giá **82.54 của ngày mục tiêu** chỉ nằm trong `next_close`/đáp án của hàng 29/09, không được trộn vào các cột đầu vào của hàng đó. Ngược lại, ở hàng đầu vào 30/09, `current_close=82.54` đã là thông tin biết được sau khi đóng cửa, còn nhãn phiên sau vẫn trống.
 
-Khi mô hình đưa ra một dự báo log return `r_hat`, phần quy đổi sử dụng `C_t × exp(r_hat)`. Việc dùng `current_close` để đổi thang là hợp lệ vì đó là giá đã biết tại thời điểm dự báo. Dấu của `r_hat` cho hướng tăng, giảm hoặc đứng giá, nên chỉ cần một mục tiêu học để có hai đầu ra dễ hiểu.
+Khi mô hình đưa ra một dự báo log return `r_hat`, phần quy đổi sử dụng `C_t × exp(r_hat)`. Việc dùng `current_close` để đổi thang là hợp lệ vì đó là giá đã biết tại thời điểm dự báo. Sai số được tính sau phép quy đổi để kết quả có đơn vị nghìn VND/cổ phiếu.
 
 ## 8. Cách đọc và chạy để tự kiểm tra
 

@@ -1,4 +1,4 @@
-"""Generate next-session FPT direction and close estimates from the latest row."""
+"""Estimate the next FPT closing price from the latest observed session."""
 
 from __future__ import annotations
 
@@ -7,7 +7,8 @@ import json
 from pathlib import Path
 
 import joblib
-from metrics import direction_from_return, restore_price
+from metrics import restore_price
+from price_refinement import predict_refinement
 from sequence_models import predict_sequence_artifact, predict_statistical_artifact
 from features import build_feature_table, load_price_data
 from prepare import merge_supplemental
@@ -45,6 +46,8 @@ def predict_latest(
 
     def forecast(artifact):
         kind = artifact.get("model_kind", "tabular")
+        if kind == "robust_price":
+            return float(predict_refinement(artifact, latest)[0])
         if kind == "sequence":
             return float(predict_sequence_artifact(artifact, table)[0])
         if kind == "statistical":
@@ -54,7 +57,6 @@ def predict_latest(
     predicted_log_return = forecast(regressor)
     current_close = float(latest["current_close"].iloc[0])
     predicted_close = float(restore_price([current_close], [predicted_log_return])[0])
-    sign = int(direction_from_return([predicted_log_return])[0])
     result = {
         "as_of_session": latest["date"].iloc[0].strftime("%Y-%m-%d"),
         "prediction_target": "next observed trading session",
@@ -64,10 +66,6 @@ def predict_latest(
         "current_close": current_close,
         "predicted_next_log_return": predicted_log_return,
         "predicted_next_close": predicted_close,
-        "predicted_direction_sign": sign,
-        "predicted_direction": {-1: "down", 0: "unchanged", 1: "up"}[sign],
-        "predicted_change_percent_from_current": (predicted_close / current_close - 1)
-        * 100,
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
@@ -79,7 +77,7 @@ def predict_latest(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Predict FPT's next observed trading-session direction and close."
+        description="Predict FPT's next observed trading-session close."
     )
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
     parser.add_argument("--models", type=Path, default=ROOT / "models")

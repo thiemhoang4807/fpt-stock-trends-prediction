@@ -26,7 +26,6 @@ def sample_table(count=130):
             "current_close": np.full(count, 100.0),
             "next_close": 100 * np.exp(returns),
             "next_log_return": returns,
-            "direction": (returns > 0).astype(float),
             "x": np.sin(np.arange(count) / 5),
         }
     )

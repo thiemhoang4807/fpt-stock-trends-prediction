@@ -12,6 +12,8 @@ import numpy as np
 import pandas as pd
 import shap
 from sklearn.inspection import permutation_importance
+from sklearn.metrics import mean_absolute_error
+from metrics import restore_price
 from prepare import build_experiment_table, DEFAULT_INPUT, DEFAULT_SUPPLEMENTAL
 from fetch_supplemental import load_market_closes
 
@@ -45,12 +47,20 @@ def error_cases(reports_dir, table):
     return cases
 
 
-def _report_permutation(estimator, X, y, title, csv_path, figure_path):
+def _report_permutation(estimator, X, test, title, csv_path, figure_path):
+    current_close = test.current_close.to_numpy()
+
+    def negative_price_mae(model, features, actual_price):
+        # Only shuffle the model input. The known price used to invert the
+        # target stays attached to its original session, including for close.
+        prices = restore_price(current_close, model.predict(features))
+        return -mean_absolute_error(actual_price, prices)
+
     perm = permutation_importance(
         estimator,
         X,
-        y,
-        scoring="neg_root_mean_squared_error",
+        test.next_close,
+        scoring=negative_price_mae,
         n_repeats=10,
         random_state=42,
         n_jobs=1,
@@ -69,7 +79,7 @@ def _report_permutation(estimator, X, y, title, csv_path, figure_path):
     ax.axvline(0, color="black", lw=0.8)
     ax.set(
         title=title,
-        xlabel="Mức tăng RMSE log return (trung bình ± độ lệch chuẩn, 10 lượt)",
+        xlabel="Mức tăng MAE giá (nghìn VND/cổ phiếu, 10 lượt)",
     )
     fig.tight_layout()
     fig.savefig(figure_path, dpi=180)
@@ -102,7 +112,7 @@ def explain(
         artifact = joblib.load(models_dir / "evaluation" / f"{config}.joblib")
         xgb[config] = artifact
         _report_permutation(
-            artifact["model"], test[artifact["feature_columns"]], test.next_log_return,
+            artifact["model"], test[artifact["feature_columns"]], test,
             title, reports_dir / f"permutation_importance{suffix}.csv",
             figures_dir / f"permutation_importance{suffix}.png",
         )
@@ -135,7 +145,7 @@ def explain(
         explained_model="xgboost_price",
         permutation_models=list(xgb),
         fit_scope=artifact["fit_scope"],
-        permutation_metric="increase in Test log-return RMSE",
+        permutation_metric="increase in Test closing-price MAE with each session's conversion anchor fixed",
         repeats=10,
         shap_background="100 Train rows",
         shap_sample_rows=len(sample),

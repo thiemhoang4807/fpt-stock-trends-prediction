@@ -12,12 +12,7 @@ from sklearn.model_selection import TimeSeriesSplit
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from xgboost import XGBRegressor
-from metrics import (
-    evaluate_returns,
-    restore_price,
-    direction_from_return,
-    price_metrics,
-)
+from metrics import evaluate_returns, price_metrics, restore_price
 from prepare import (
     build_experiment_table,
     feature_groups,
@@ -25,6 +20,7 @@ from prepare import (
     DEFAULT_SUPPLEMENTAL,
 )
 from fetch_supplemental import MODEL_SUPPLEMENTAL_COLUMNS
+from price_refinement import REFINEMENT_SETTINGS, fit_refinement
 from sequence_models import fit_predict_sequence, fit_predict_statistical
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,6 +79,11 @@ def experiment_specs():
             "price_32",
             [dict(kind="xgboost", max_depth=d) for d in (2, 3)],
         ),
+        "huber_price": (
+            "Huber hiệu chỉnh",
+            "price_32",
+            [dict(kind="huber", **REFINEMENT_SETTINGS)],
+        ),
         "arima": (
             "ARIMA",
             "price_32",
@@ -115,8 +116,10 @@ def make_estimator(spec):
 
 
 def fit_candidate(spec, data, columns, train_indices, evaluation_indices):
-    """All adapters return log returns; no classifier is fitted here."""
+    """Fit a candidate and return next-session log returns."""
     kind = spec["kind"]
+    if kind == "huber":
+        return fit_refinement(data, columns, train_indices, evaluation_indices)
     if kind == "GRU":
         return fit_predict_sequence(
             "GRU",
@@ -166,12 +169,13 @@ def _main_pairs(cv_scores):
         "xgboost": ("xgboost_price", "xgboost_financial"),
         "gru": (gru, "gru_financial"),
         "arima": ("arima", "sarimax"),
+        "huber": ("huber_price", "huber_financial"),
     }
 
 
 def select_main_ids(cv_summary):
     """Select the released model from benchmark configurations by Train CV."""
-    scores = cv_summary.set_index("config_id").cv_rmse_mean
+    scores = cv_summary.set_index("config_id").cv_mae_mean
     pairs = _main_pairs(scores)
     main = list(dict.fromkeys(config for pair in pairs.values() for config in pair))
     return main, min(main, key=scores.__getitem__)
@@ -180,12 +184,14 @@ def select_main_ids(cv_summary):
 def _branch_rows(metrics, pairs):
     """Make each row a matched pair; repeat the shared baseline for reference."""
     measures = (
-        "cv_rmse_mean",
-        "cv_rmse_std",
+        "cv_mae_mean",
+        "cv_mae_std",
         "log_return_rmse",
         "mae",
         "rmse",
-        "directional_accuracy_nonflat_percent",
+        "r2",
+        "mape_percent",
+        "mae_skill_percent",
         "tolerance_accuracy_1_percent",
     )
     by_config = metrics.set_index("config_id")
@@ -212,7 +218,7 @@ def _search(config_id, name, level, candidates, data, columns, folds):
         for fold, (a, b) in enumerate(folds, 1):
             prediction, artifact = fit_candidate(spec, data, columns, a, b)
             metrics = evaluate_returns(data.iloc[b], prediction)
-            values.append(metrics["log_return_rmse"])
+            values.append(metrics["mae"])
             fold_rows.append(
                 dict(
                     config_id=config_id,
@@ -231,12 +237,12 @@ def _search(config_id, name, level, candidates, data, columns, folds):
                 model=name,
                 feature_level=level,
                 candidate_id=candidate_id,
-                cv_rmse_mean=float(np.mean(values)),
-                cv_rmse_std=float(np.std(values, ddof=1)),
+                cv_mae_mean=float(np.mean(values)),
+                cv_mae_std=float(np.std(values, ddof=1)),
                 configuration=json.dumps(spec, sort_keys=True),
             )
         )
-    best = min(candidate_rows, key=lambda row: row["cv_rmse_mean"])
+    best = min(candidate_rows, key=lambda row: row["cv_mae_mean"])
     return candidates[best["candidate_id"]], best, candidate_rows, fold_rows
 
 
@@ -279,7 +285,7 @@ def run_training(
         summaries.append(best)
         all_candidates.extend(candidate_rows)
         cv_rows.extend(fold_rows)
-    price_scores = pd.DataFrame(summaries).set_index("config_id").cv_rmse_mean
+    price_scores = pd.DataFrame(summaries).set_index("config_id").cv_mae_mean
     branch_pairs = _main_pairs(price_scores)
     paired_sources = {
         financial_id: price_id
@@ -325,18 +331,19 @@ def run_training(
     plan = dict(
         main_ids=main_ids,
         selected_id=selected_id,
-        selection="minimum five-fold Train CV RMSE of log return among the main benchmark configurations",
+        selection="minimum mean price MAE in five Train CV folds among the main benchmark configurations",
         selected_configurations=selected_specs,
         branch_pairs=branch_pairs,
         fixed_settings_from=paired_sources,
         comparison="same target dates, folds and price-only CV-selected settings in each matched pair",
+        price_refinement="Huber with price-relative inputs and conservative shrinkage selected during exploratory Train CV; extended branch uses same-session VN-Index closes available at forecast origin",
         boundaries=boundaries,
         ablation="XGBoost settings chosen on price_32 then fixed for all three levels",
         statistical_comparison="same non-seasonal order selected by ARIMA Train CV and an intercept; SARIMAX adds ten exogenous variables",
         historical_test_note="Dates were observed in earlier designs; this is a retrospective redesign, not a new untouched holdout.",
     )
     (reports_dir / "experiment_plan.json").write_text(
-        json.dumps(plan, indent=2), encoding="utf-8"
+        json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     cv.to_csv(reports_dir / "cv_summary.csv", index=False)
     pd.DataFrame(all_candidates).to_csv(
@@ -369,8 +376,8 @@ def run_training(
                 comparison_family=family,
                 branch=branch,
                 feature_count=len(artifact["feature_columns"]),
-                cv_rmse_mean=cv_row.cv_rmse_mean,
-                cv_rmse_std=cv_row.cv_rmse_std,
+                cv_mae_mean=cv_row.cv_mae_mean,
+                cv_mae_std=cv_row.cv_mae_std,
                 **evaluate_returns(data.iloc[b], prediction),
             )
         )
@@ -388,8 +395,6 @@ def run_training(
                 actual_close=frame.next_close.to_numpy(),
                 actual_log_return=frame.next_log_return.to_numpy(),
                 predicted_log_return=prediction,
-                actual_direction=np.sign(frame.next_log_return.to_numpy()).astype(int),
-                predicted_direction=direction_from_return(prediction),
                 predicted_close=restore_price(frame.current_close, prediction),
             )
         )

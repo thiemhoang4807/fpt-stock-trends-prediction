@@ -5,16 +5,16 @@
     "xgboost_financial"
   ],
   "fit_scope": "Train only; frozen parameters during Test",
-  "permutation_metric": "increase in Test log-return RMSE",
+  "permutation_metric": "increase in Test closing-price MAE with each session's conversion anchor fixed",
   "repeats": 10,
   "shap_background": "100 Train rows",
   "shap_sample_rows": 150,
-  "error_model": "arima",
+  "error_model": "huber_financial",
   "error_selection": "three largest absolute price errors on final Test",
   "error_dates": [
     "2025-04-03",
     "2025-04-16",
-    "2025-02-03"
+    "2025-04-08"
   ],
   "interpretation": "Post-hoc explanation only; do not use these Test importances to tune the current model."
 }

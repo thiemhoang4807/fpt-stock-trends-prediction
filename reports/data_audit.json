@@ -50,16 +50,10 @@
     "0.75": 0.009427483993294294,
     "0.99": 0.04971726483235442
   },
-  "next_session_direction_counts": {
-    "up": 2118,
-    "down": 2074,
-    "unchanged": 476
-  },
   "figures": [
     "figures/01_fpt_close.png",
     "figures/02_fpt_volume.png",
-    "figures/03_daily_return_distribution.png",
-    "figures/04_next_session_class_balance.png"
+    "figures/03_daily_return_distribution.png"
   ],
   "regression_target": "next_log_return = ln(next_close/current_close)"
 }

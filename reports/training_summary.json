@@ -1,9 +1,9 @@
 {
   "selected_model": {
-    "config_id": "arima",
-    "model": "ARIMA",
-    "feature_level": "price_32",
-    "branch": "price_only"
+    "config_id": "huber_financial",
+    "model": "Huber hi\u1ec7u ch\u1ec9nh",
+    "feature_level": "financial_42",
+    "branch": "macro_fundamental"
   },
   "main_model_ids": [
     "last_close",
@@ -11,10 +11,12 @@
     "ridge_financial",
     "xgboost_price",
     "xgboost_financial",
-    "gru_60",
+    "gru_20",
     "gru_financial",
     "arima",
-    "sarimax"
+    "sarimax",
+    "huber_price",
+    "huber_financial"
   ],
   "branch_pairs": {
     "last_close": [
@@ -30,12 +32,16 @@
       "xgboost_financial"
     ],
     "gru": [
-      "gru_60",
+      "gru_20",
       "gru_financial"
     ],
     "arima": [
       "arima",
       "sarimax"
+    ],
+    "huber": [
+      "huber_price",
+      "huber_financial"
     ]
   },
   "split": {
@@ -49,8 +55,8 @@
     "test_rows": 455
   },
   "target": "next_log_return",
-  "artifact_count": 12,
-  "test_configurations": 11,
+  "artifact_count": 14,
+  "test_configurations": 13,
   "cv_folds": [
     {
       "fold": 1,

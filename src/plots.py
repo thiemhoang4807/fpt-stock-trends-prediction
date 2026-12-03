@@ -28,6 +28,7 @@ FAMILY_LABELS = {
     "xgboost": "XGBoost",
     "arima": "ARIMA / SARIMAX",
     "gru": "GRU",
+    "huber": "Huber hiệu chỉnh",
 }
 BRANCH_STYLES = {
     "price_only": ("Nhánh 1 (dữ liệu FPT)", "#0072b2", "--"),
@@ -52,7 +53,7 @@ def _format_dates(ax):
 def _benchmark_prices(frame, curves, figures_dir):
     families = list(FAMILY_LABELS)
     fig, axes = plt.subplots(
-        len(families), 2, figsize=(12.5, 10.5), sharex="col", layout="constrained"
+        len(families), 2, figsize=(12.5, 12), sharex="col", layout="constrained"
     )
     fig.suptitle("Giá thực tế và giá dự báo của hai nhánh", weight="bold", fontsize=15)
     baseline = curves[frame.loc[frame.branch.eq("shared"), "config_id"].item()]
@@ -99,14 +100,14 @@ def _benchmark_metrics(frame, figures_dir):
     y = np.arange(len(FAMILY_LABELS))
     positions = dict(zip(FAMILY_LABELS, y))
     measures = [
-        ("cv_rmse_mean", 100, "RMSE log return qua CV ↓", "% log return", 3),
+        ("cv_mae_mean", 1, "MAE giá trung bình qua CV ↓", "Nghìn VND/cổ phiếu", 4),
         ("mae", 1, "MAE giá trên Test ↓", "Nghìn VND/cổ phiếu", 4),
         (
-            "directional_accuracy_nonflat_percent",
+            "rmse",
             1,
-            "Đúng hướng trên Test ↑",
-            "% phiên có biến động",
-            2,
+            "RMSE giá trên Test ↓",
+            "Nghìn VND/cổ phiếu",
+            4,
         ),
     ]
     offsets = {"price_only": -0.17, "macro_fundamental": 0.17, "shared": 0}
@@ -127,12 +128,7 @@ def _benchmark_metrics(frame, figures_dir):
         ax.set_xlabel(unit, fontsize=9)
         ax.set_axisbelow(True)
         ax.grid(axis="x", alpha=0.2)
-        ax.set_xlim(
-            0,
-            100
-            if column == "directional_accuracy_nonflat_percent"
-            else frame[column].max() * multiplier * 1.24,
-        )
+        ax.set_xlim(0, frame[column].max() * multiplier * 1.24)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside lower center", ncol=3)
     fig.savefig(figures_dir / "main_benchmark_metrics.png", dpi=190)
@@ -192,19 +188,19 @@ def _metric_chart(name, frame, figures_dir):
     fig.suptitle(EXPERIMENT_TITLES[name], weight="bold", fontsize=15)
     measures = [
         (
-            frame.cv_rmse_mean * 100,
-            frame.cv_rmse_std * 100,
-            "RMSE log return qua 5 fold Train\nTrung bình ± độ lệch chuẩn",
-            "% log return",
-            3,
+            frame.cv_mae_mean,
+            frame.cv_mae_std,
+            "MAE giá qua 5 lượt CV\nTrung bình ± độ lệch chuẩn",
+            "Nghìn VND/cổ phiếu",
+            4,
         ),
         (frame.mae, None, "MAE giá trên Test", "Nghìn VND/cổ phiếu", 4),
         (
-            frame.directional_accuracy_nonflat_percent,
+            frame.rmse,
             None,
-            "Đúng hướng trên Test",
-            "% phiên có biến động",
-            2,
+            "RMSE giá trên Test",
+            "Nghìn VND/cổ phiếu",
+            4,
         ),
     ]
     x = np.arange(len(frame))
@@ -217,7 +213,6 @@ def _metric_chart(name, frame, figures_dir):
         ax.set_axisbelow(True)
         ax.grid(axis="y", alpha=0.2)
         ax.margins(y=0.14)
-    axes[-1].set_ylim(0, 100)
     fig.savefig(figures_dir / f"{name}_metrics.png", dpi=190)
     plt.close(fig)
 
