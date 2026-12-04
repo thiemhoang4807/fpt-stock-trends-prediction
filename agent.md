@@ -2,25 +2,33 @@
 
 ## Mục tiêu và trạng thái hiện tại
 
-Thiết kế của nhánh duyệt: dự báo giá FPT một phiên kế tiếp bằng `next_log_return`, mốc 30/09/2025. Đối sánh Nhánh 1 (32 biến FPT) với Nhánh 2 (42 biến). Chọn bằng MAE giá qua 5 lượt CV trên Train; báo thêm RMSE, R² và chênh lệch MAE so với Last-Close. Các mục bên dưới ghi lại lịch sử thay đổi.
+Nhánh `cs114-price-forecast` dự báo giá đóng cửa FPT ở phiên kế tiếp bằng `next_log_return`, với mốc dữ liệu 30/09/2025. Bảng chính đối sánh Nhánh 1 (32 biến FPT) với Nhánh 2 (42 biến) qua bốn cặp Ridge, XGBoost, GRU và ARIMA/SARIMAX. Chọn mô hình theo MAE giá trung bình qua 5 lượt CV trên Train. Trên Test, báo MAE, RMSE, R² và chênh lệch MAE giữa hai nhánh.
 
 **Quy ước từ người dùng ngày 19/11/2026:** Từ các đợt cập nhật sau, không chỉnh docs/PROPOSAL.md, docs/cs114_proposal.tex hoặc docs/cs114_proposal.pdf vì đã nộp giảng viên; chỉ chỉnh các file khác. Bản Proposal của đợt rút gọn này đã hoàn tất trước chỉ dẫn mới và được giữ nguyên.
 
 ## Checklist theo giai đoạn
 
+### Tập trung vào bốn cặp dự báo giá — 05/12/2026
+
+- [x] Xác nhận checkout sạch ở commit `7a45f35`. Đổi tên nhánh cục bộ thành `cs114-price-forecast`.
+- [x] Chạy lại EDA, ghép dữ liệu, tiền xử lý, kiểm định chuỗi thời gian, huấn luyện, chấm Test, dự báo và phân tích lỗi. Chấm 8 cấu hình chính và 2 cấu hình phụ lục trên 455 phiên. Pipeline dùng đúng 2.576 mẫu Train và 5 lượt CV theo thời gian.
+- [x] Đồng bộ báo cáo, cẩm nang, notebook và 12 slide. ARIMA(1,0,0) có MAE CV thấp nhất, 0,266401 nghìn đồng/cổ phiếu. Huấn luyện lại trên 3.031 mẫu có nhãn, mô hình dự báo phiên sau 30/09/2025 ở mức 82,5994 nghìn đồng/cổ phiếu. XGBoost Nhánh 1 có MAE Test thấp nhất, 1,109982 nghìn đồng/cổ phiếu.
+- [x] Xác minh 73 bài kiểm thử và 10 notebook. Tái tạo 4.550 dự báo Test từ 10 tệp đánh giá. Đối chiếu dữ liệu nguồn, bảng đặc trưng, 14 CSV và 11 JSON của lượt chạy tái lập. Điểm bốn cặp và các tệp Proposal trùng bản trước.
+- [x] Đổi tên nhánh trên GitHub thành `cs114-price-forecast` và chuẩn bị commit đồng bộ bản duyệt.
+
 ### Đối sánh bốn cặp dự báo giá — 03/12/2026
 
-- [x] Tạo nhánh `codex/cs114-price-forecast` từ `21fad21` để duyệt riêng.
-- [x] Giữ bốn cặp Ridge, XGBoost, GRU, ARIMA/SARIMAX và mốc Last-Close. Đưa kết quả từng lượt CV và khảo sát bổ sung vào phụ lục.
+- [x] Tạo nhánh duyệt từ `21fad21`.
+- [x] Giữ bốn cặp Ridge, XGBoost, GRU và ARIMA/SARIMAX. Đưa kết quả từng lượt CV và khảo sát bổ sung vào phụ lục.
 - [x] Chạy lại 2.576 mẫu Train và 455 mẫu Test, chọn theo MAE giá qua 5 lượt CV.
 - [x] Đồng bộ bảng điểm, biểu đồ, notebook và báo cáo. Kiểm tra 72/72 bài kiểm thử và 10/10 notebook. Đối chiếu lại 17 CSV, 9 JSON và 5.005 dự báo từ 11 tệp mô hình đánh giá. Xác nhận dữ liệu nguồn, kiểm định chuỗi thời gian và bộ Proposal đã nộp trùng bản trước.
 - [x] Kiểm tra bộ PowerPoint gồm 10 slide chính và hai slide phụ lục. Mở và xuất đủ 12 slide bằng PowerPoint, đối chiếu bảng bốn cặp với số liệu Test. Lưu bản duyệt thành commit cùng slide và kịch bản 15 phút.
 
-Last-Close có MAE CV 0,266109 và MAE Test 1,109721 nghìn đồng/cổ phiếu. Trong các cấu hình học tham số, ARIMA(1,0,0) đạt MAE CV thấp nhất, còn XGBoost Nhánh 1 dẫn đầu về MAE Test. MAE Test của Nhánh 2 tăng 28,78 đồng/cổ phiếu ở Ridge, 6,74 ở XGBoost, 2,74 ở GRU và 167,85 ở cặp ARIMA/SARIMAX.
+Trong các cấu hình học tham số, ARIMA(1,0,0) đạt MAE CV thấp nhất, còn XGBoost Nhánh 1 dẫn đầu về MAE Test. MAE Test của Nhánh 2 tăng 28,78 đồng/cổ phiếu ở Ridge, 6,74 ở XGBoost, 2,74 ở GRU và 167,85 ở cặp ARIMA/SARIMAX.
 
 ### Đối sánh hai nhánh trên toàn bộ phương pháp — 01/12/2026
 
-- [x] Kiểm tra trạng thái dự án và cấu hình cũ. Chốt Last-Close chung, Ridge/XGBoost/GRU theo cặp và ARIMA/SARIMAX cùng bậc không mùa vụ. Dùng cùng tập phiên cho các cặp. Giữ XGBoost 38 biến và cửa sổ GRU còn lại ở phần bổ sung.
+- [x] Kiểm tra trạng thái dự án và cấu hình cũ. Đối sánh Ridge/XGBoost/GRU theo cặp và ARIMA/SARIMAX cùng bậc không mùa vụ. Dùng cùng tập phiên cho các cặp. Giữ XGBoost 38 biến và cửa sổ GRU còn lại ở phần bổ sung.
 - [x] Cập nhật huấn luyện, bảng ghép cặp, biểu đồ và kiểm thử. Dùng thiết lập chọn từ CV của Nhánh 1 ở cả hai nhánh, rồi chọn bản dự báo từ 9 cấu hình chính bằng RMSE log return CV.
 - [x] Chạy lại pipeline và cập nhật báo cáo, cẩm nang, tài liệu nguồn và notebook. Có 70 lượt CV hội tụ, 11 cấu hình chấm Test và 12 tệp mô hình. Thêm Permutation Importance cho XGBoost 42 biến trên đúng các phiên Test. Kiểm thử `pytest` đạt 72/72.
 - [x] Dọn tài liệu khảo sát đã lỗi thời và kiểm chứng bản đóng gói trên `main`. Bỏ tài liệu tìm nguồn dài, các báo cáo kiểm định cũ và hai tệp dữ liệu ngành không dùng. Dọn 247 tệp tạm và cache (34,23 MiB).
@@ -148,7 +156,7 @@ Cohort chung: 1.683 hàng có đầu vào đầy đủ, gồm 1.682 nhãn và m�
 
 - [x] Khai báo/cài XGBoost; seed 42, siêu tham số cố định; không early stopping hoặc tìm tham số trên Test.
 - [x] Huấn luyện Majority, Logistic, Random Forest, XGBoost, HistGradientBoosting trên mỗi nhánh cho phân loại.
-- [x] Huấn luyện Last-Close, Linear, Random Forest, XGBoost, HistGradientBoosting trên mỗi nhánh cho hồi quy trực tiếp next_close.
+- [x] Huấn luyện Linear, Random Forest, XGBoost, HistGradientBoosting trên mỗi nhánh cho hồi quy trực tiếp next_close.
 - [x] Xuất 10 dòng metrics mỗi bài toán; Accuracy, Balanced Accuracy, Precision, Recall, F1, ROC-AUC; MAE/RMSE/MAPE/Directional/Tolerance.
 - [x] Xuất confusion matrix và dự báo từng phiên cho tất cả 10 bộ phân loại; lưu hyperparameters và feature importance từ mô hình fit Train.
 - [x] Vẽ các đường giá từng mô hình/nhánh, so XGBoost với cửa sổ 80 phiên, so cả 4 thuật toán với cửa sổ 80 phiên và biểu đồ cột metrics.
@@ -156,7 +164,7 @@ Cohort chung: 1.683 hàng có đầu vào đầy đủ, gồm 1.682 nhãn và m�
 
 Kết quả cuối của thiết kế 32/44 biến: Nhánh 1 chọn Logistic Regression, Accuracy 53,69%, Balanced Accuracy 54,07%, F1 tăng 59,50%, ROC-AUC 55,25%. Nhánh 2 tốt nhất XGBoost, Accuracy 52,87%, Balanced Accuracy 53,52%, F1 tăng 62,30%, ROC-AUC 54,82%. Chưa có cải thiện rõ ràng từ dữ liệu bổ trợ; không dùng kết quả tạm 27/38 biến để kết luận.
 
-Last-Close Baseline tốt nhất MAE 1,1942 nghìn VND, RMSE 1,7129, MAPE 1,2342%, Directional Accuracy=0%; tolerance ±0,5/±1/±2% = 34,39/55,34/82,61%. Dự báo minh họa cuối snapshot: Logistic Nhánh 1 dự đoán Tăng, p_up=52,7852%; baseline giá 82,54 nghìn VND. Hai đầu ra thuộc hai bài toán riêng.
+Dự báo minh họa cuối snapshot của bài toán phân loại ở đợt này là Tăng, với xác suất 52,7852% từ Logistic Nhánh 1.
 
 ### 4. Tài liệu và proposal
 

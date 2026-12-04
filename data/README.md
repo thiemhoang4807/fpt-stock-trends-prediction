@@ -43,7 +43,7 @@ Bản giá điều chỉnh dùng hệ số căn chuỗi lịch sử 0,8875 cho O
 
 Sáu biến thị trường và vĩ mô gồm 2 chỉ báo VN-Index, tỷ giá USD/VND, vàng quy đổi, CPI và GDP. Bốn biến tài chính quý được liệt kê trong bảng dưới. Số cổ phiếu lưu hành trong tệp sẵn có chỉ bắt đầu khả dụng từ năm 2018. Phụ lục dùng thêm một cấu hình XGBoost 38 biến để khảo sát bước bổ sung thị trường và vĩ mô.
 
-Last-Close dùng giá đóng cửa làm mốc chung. ARIMA học từ chuỗi log return FPT. SARIMAX học từ cùng chuỗi đó và 10 biến bổ trợ của Nhánh 2.
+ARIMA học từ chuỗi log return FPT. SARIMAX học từ cùng chuỗi đó và 10 biến bổ trợ của Nhánh 2.
 
 | Biến bổ trợ | Ý nghĩa/đơn vị | Mục đích thử nghiệm |
 |---|---|---|

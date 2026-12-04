@@ -51,7 +51,7 @@ def _draw_pipeline_overview(output_path: Path) -> None:
             "NHÁNH 2 · 42 BIẾN\nThêm 6 biến thị trường, vĩ mô + 4 biến tài chính FPT\nRidge · XGBoost · GRU · SARIMAX¹",
             "#FCE9D8",
         ),
-        (0.50, 0.34, "2.576 mẫu Train · chọn theo MAE qua 5 lượt CV\n455 mẫu Test · so với Last-Close giữ giá", "#E4F1E5"),
+        (0.50, 0.34, "2.576 mẫu Train · chọn theo MAE qua 5 lượt CV\n455 mẫu Test · so sánh hai nhánh cùng phiên", "#E4F1E5"),
         (
             0.50, 0.13,
             "Ước lượng log return phiên t+1\nQuy đổi về giá đóng cửa, chấm MAE, RMSE và R²",

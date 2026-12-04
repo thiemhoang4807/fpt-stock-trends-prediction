@@ -1,23 +1,5 @@
 [
   {
-    "config_id": "last_close",
-    "model": "Last-Close Baseline",
-    "feature_level": "price_32",
-    "comparison_family": "last_close",
-    "branch": "shared",
-    "configuration": {
-      "kind": "baseline"
-    },
-    "path": "models/evaluation/last_close.joblib",
-    "feature_columns": [
-      "current_close"
-    ],
-    "fit_scope": "Train only; frozen parameters during Test",
-    "converged": true,
-    "training_context_rows": 2576,
-    "warnings": []
-  },
-  {
     "config_id": "ridge",
     "model": "Ridge Regression",
     "feature_level": "price_32",

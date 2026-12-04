@@ -6,13 +6,12 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.base import clone
-from sklearn.dummy import DummyRegressor
 from sklearn.linear_model import Ridge
 from sklearn.model_selection import TimeSeriesSplit
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from xgboost import XGBRegressor
-from metrics import evaluate_returns, price_metrics, restore_price
+from metrics import evaluate_returns, restore_price
 from prepare import (
     build_experiment_table,
     feature_groups,
@@ -23,7 +22,6 @@ from fetch_supplemental import MODEL_SUPPLEMENTAL_COLUMNS
 from sequence_models import fit_predict_sequence, fit_predict_statistical
 
 ROOT = Path(__file__).resolve().parents[1]
-_regression_metrics = price_metrics
 
 
 def _chronological_splits(
@@ -67,7 +65,6 @@ def cv_splits(n):
 def experiment_specs():
     """Predeclared grids for selecting settings on the price-only branch."""
     return {
-        "last_close": ("Last-Close Baseline", "price_32", [dict(kind="baseline")]),
         "ridge": (
             "Ridge Regression",
             "price_32",
@@ -90,8 +87,6 @@ def experiment_specs():
 
 def make_estimator(spec):
     kind = spec["kind"]
-    if kind == "baseline":
-        return DummyRegressor(strategy="constant", constant=0.0)
     if kind == "ridge":
         return make_pipeline(StandardScaler(), Ridge(alpha=spec["alpha"]))
     if kind == "xgboost":
@@ -133,8 +128,6 @@ def fit_candidate(spec, data, columns, train_indices, evaluation_indices):
             evaluation_indices,
             order=spec["order"],
         )
-    if kind == "baseline":
-        columns = ["current_close"]
     model = clone(make_estimator(spec))
     model.fit(
         data.iloc[train_indices][columns], data.iloc[train_indices].next_log_return
@@ -167,7 +160,7 @@ def select_main_ids(cv_summary):
     """Select the released model from benchmark configurations by Train CV."""
     scores = cv_summary.set_index("config_id").cv_mae_mean
     pairs = _main_pairs(scores)
-    main = ["last_close", *(config for pair in pairs.values() for config in pair)]
+    main = [config for pair in pairs.values() for config in pair]
     return main, min(main, key=scores.__getitem__)
 
 
@@ -302,7 +295,6 @@ def run_training(
     cv = pd.DataFrame(summaries)
     main_ids, selected_id = select_main_ids(cv)
     labels = {
-        "last_close": ("last_close", "shared"),
         "xgboost_macro": ("xgboost", "appendix"),
         "gru_20": ("gru", "appendix"),
         "gru_60": ("gru", "appendix"),
@@ -314,7 +306,7 @@ def run_training(
     plan = dict(
         main_ids=main_ids,
         selected_id=selected_id,
-        selection="minimum mean price MAE in five Train CV folds among the four pairs and the Last-Close reference",
+        selection="minimum mean price MAE in five Train CV folds among the four main pairs",
         selected_configurations=selected_specs,
         branch_pairs=branch_pairs,
         fixed_settings_from=paired_sources,
@@ -465,7 +457,7 @@ def run_training(
     )
     from plots import draw_experiments
 
-    draw_experiments(metrics, predictions, experiments, figures_dir)
+    draw_experiments(metrics, predictions, {"main_benchmark": main_ids, **experiments}, figures_dir)
     return summary
 
 

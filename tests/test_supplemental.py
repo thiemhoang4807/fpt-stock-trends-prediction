@@ -16,7 +16,7 @@ from fetch_supplemental import (
     prepare_multisource_features,
     release_aware_asof,
 )
-from train import _regression_metrics
+from metrics import price_metrics
 from prepare import (
     merge_supplemental,
     build_experiment_table,
@@ -82,7 +82,7 @@ def test_financial_period_parser_and_long_statement_normalization():
 def test_regression_metrics_report_relative_tolerance_accuracy():
     actual = [100.0, 100.0, 100.0, 100.0]
     predicted = [100.4, 100.8, 101.5, 103.0]
-    metrics = _regression_metrics(actual, predicted, [100.0, 100.0, 100.0, 100.0])
+    metrics = price_metrics(actual, predicted)
     assert metrics["tolerance_accuracy_0_5_percent"] == 25.0
     assert metrics["tolerance_accuracy_1_percent"] == 50.0
     assert metrics["tolerance_accuracy_2_percent"] == 75.0

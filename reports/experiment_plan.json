@@ -1,6 +1,5 @@
 {
   "main_ids": [
-    "last_close",
     "ridge",
     "ridge_financial",
     "xgboost_price",
@@ -10,12 +9,9 @@
     "arima",
     "sarimax"
   ],
-  "selected_id": "last_close",
-  "selection": "minimum mean price MAE in five Train CV folds among the four pairs and the Last-Close reference",
+  "selected_id": "arima",
+  "selection": "minimum mean price MAE in five Train CV folds among the four main pairs",
   "selected_configurations": {
-    "last_close": {
-      "kind": "baseline"
-    },
     "ridge": {
       "kind": "ridge",
       "alpha": 100.0

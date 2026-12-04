@@ -2,9 +2,9 @@
   "as_of_session": "2025-09-30",
   "prediction_target": "next observed trading session",
   "price_unit": "thousand VND per share",
-  "model": "Last-Close Baseline",
+  "model": "ARIMA",
   "feature_level": "price_32",
   "current_close": 82.54,
-  "predicted_next_log_return": 0.0,
-  "predicted_next_close": 82.54
+  "predicted_next_log_return": 0.0007190425611687198,
+  "predicted_next_close": 82.59937111562037
 }

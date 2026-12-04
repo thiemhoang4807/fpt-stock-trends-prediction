@@ -18,26 +18,20 @@ def restore_price(current_close, predicted_log_return):
     return result
 
 
-def price_metrics(actual, predicted, current_close):
-    actual, predicted, current = [
-        np.asarray(x, dtype=float) for x in (actual, predicted, current_close)
-    ]
-    if not (actual.shape == predicted.shape == current.shape) or not actual.size:
+def price_metrics(actual, predicted):
+    actual, predicted = (np.asarray(x, dtype=float) for x in (actual, predicted))
+    if actual.shape != predicted.shape or not actual.size:
         raise ValueError("Nonempty arrays must have matching shapes")
-    if not np.isfinite([actual, predicted, current]).all() or any(
-        (prices <= 0).any() for prices in (actual, predicted, current)
+    if not np.isfinite([actual, predicted]).all() or any(
+        (prices <= 0).any() for prices in (actual, predicted)
     ):
         raise ValueError("Invalid metric inputs")
     relative_error = np.abs(predicted - actual) / actual
-    mae = float(mean_absolute_error(actual, predicted))
-    baseline_mae = float(mean_absolute_error(actual, current))
     result = {
-        "mae": mae,
+        "mae": float(mean_absolute_error(actual, predicted)),
         "rmse": float(np.sqrt(mean_squared_error(actual, predicted))),
         "r2": float(r2_score(actual, predicted)) if actual.size >= 2 else np.nan,
         "mape_percent": float(relative_error.mean() * 100),
-        "baseline_mae": baseline_mae,
-        "mae_skill_percent": (1 - mae / baseline_mae) * 100 if baseline_mae else np.nan,
     }
     for label, tolerance in [("0_5", 0.005), ("1", 0.01), ("2", 0.02)]:
         result[f"tolerance_accuracy_{label}_percent"] = float(
@@ -51,7 +45,7 @@ def evaluate_returns(frame, predicted):
     if predicted.shape != (len(frame),):
         raise ValueError("One forecast is required for each evaluation row")
     prices = restore_price(frame.current_close, predicted)
-    result = price_metrics(frame.next_close, prices, frame.current_close)
+    result = price_metrics(frame.next_close, prices)
     actual = frame.next_log_return.to_numpy(dtype=float)
     result.update(
         log_return_mae=float(mean_absolute_error(actual, predicted)),

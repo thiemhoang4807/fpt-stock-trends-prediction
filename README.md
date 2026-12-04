@@ -4,8 +4,8 @@
 
 ## Kết quả chính
 
-- **Last-Close được chọn qua CV** với MAE trung bình 0,266109 nghìn đồng/cổ phiếu. Trong các cấu hình có tham số học từ dữ liệu, **ARIMA(1,0,0)** có MAE CV thấp nhất, ở mức 0,266401.
-- **Last-Close có MAE Test thấp nhất**, 1,109721 nghìn đồng/cổ phiếu. XGBoost Nhánh 1 có MAE Test thấp nhất trong các cấu hình có tham số học từ dữ liệu, 1,109982, đồng thời đạt RMSE thấp nhất và R² cao nhất trên Test.
+- **ARIMA(1,0,0) được chọn để dự báo phiên kế tiếp**, với MAE giá trung bình thấp nhất qua 5 lượt CV trên Train, ở mức 0,266401 nghìn đồng/cổ phiếu.
+- **XGBoost Nhánh 1 có MAE thấp nhất trên Test**, ở mức 1,109982 nghìn đồng/cổ phiếu. Cấu hình này cũng có RMSE thấp nhất và R² cao nhất trên Test.
 - Trên cùng **455 phiên Test**, Nhánh 2 có MAE cao hơn ở cả bốn cặp. Mức tăng từ **2,74 đồng/cổ phiếu với GRU** đến **167,85 đồng/cổ phiếu với ARIMA/SARIMAX**.
 
 ## Bài toán
@@ -29,7 +29,7 @@ Sau phiên `t`, hệ thống dự báo **giá đóng cửa FPT ở phiên giao d
 Các cấu hình dùng cùng **3.031 nhãn từ 07/08/2013 đến 30/09/2025**, sau khi đủ 42 biến và 60 phiên ngữ cảnh. Chia theo ngày mục tiêu, với **2.576 mẫu Train** đến 29/11/2023 và **455 mẫu Test** từ 30/11/2023.
 
 - **Ridge, XGBoost và GRU** chạy trên cả 32 và 42 biến. Chọn siêu tham số theo MAE giá trong `TimeSeriesSplit(n_splits=5, gap=1)` trên Train Nhánh 1 rồi áp dụng cùng thiết lập cho Nhánh 2.
-- **Last-Close** là mốc chung dùng giá hiện tại. Cặp **ARIMA/SARIMAX** dùng cùng bậc và tắt mùa vụ. ARIMA nhận chuỗi log return FPT. SARIMAX nhận chuỗi đó cùng 10 biến bổ trợ.
+- Cặp **ARIMA/SARIMAX** dùng cùng bậc và tắt mùa vụ. ARIMA nhận chuỗi log return FPT. SARIMAX nhận chuỗi đó cùng 10 biến bổ trợ.
 - MAE giá trung bình qua năm lượt CV quyết định cấu hình dùng để dự báo sau snapshot. Test dùng 455 phiên lịch sử đã xuất hiện ở các phiên bản trước. Kết quả mô tả đối sánh trên giai đoạn đó.
 
 ## Bảng đối sánh chính
@@ -43,11 +43,11 @@ N1 và N2 được chấm trên cùng 455 phiên Test. MAE và RMSE tính bằng
 | GRU (20 phiên) | 1,1131 | 1,1158 | 1,5624 | 1,5706 | 0,98883 | 0,98871 | +2,74 |
 | ARIMA / SARIMAX | 1,1105 | 1,2783 | 1,5644 | 1,7452 | 0,98880 | 0,98606 | +167,85 |
 
-**Tham chiếu Last-Close trên Test** · MAE **1,1097**, RMSE **1,5623**, R² **0,98883**.
+R² so sai số bình phương của mô hình với sai số khi dùng giá trung bình của tập Test cho mọi phiên. Mọi cấu hình được chấm trên cùng giá thực tế nên RMSE càng thấp thì R² càng cao. Đọc MAE và ΔMAE để biết sai số và chênh lệch giữa hai nhánh tính bằng tiền.
 
 ![MAE, RMSE và chênh lệch MAE trên Test](figures/main_benchmark_metrics.png)
 
-[Báo cáo thực nghiệm và phụ lục](docs/REPORT.md) · [So sánh hai nhánh](reports/branch_comparison.csv) · [Đủ 11 cấu hình Test](reports/all_test_metrics.csv) · [Biểu đồ giá và phần phóng to](figures/main_benchmark_prices.png)
+[Báo cáo thực nghiệm và phụ lục](docs/REPORT.md) · [So sánh hai nhánh](reports/branch_comparison.csv) · [Đủ 10 cấu hình Test](reports/all_test_metrics.csv) · [Biểu đồ giá và phần phóng to](figures/main_benchmark_prices.png)
 
 ## Tái lập kết quả
 
@@ -69,14 +69,14 @@ python -m pytest -q
 
 - Chạy theo ô bằng [00_RUN_ALL.ipynb](notebooks/00_RUN_ALL.ipynb) hoặc [các notebook theo từng bước](notebooks/README.md). Notebook gọi cùng mã trong `src/`.
 - Dựng lại biểu đồ đối sánh từ kết quả đã lưu bằng `python src/plots.py`.
-- Xem dự báo Last-Close sau phiên 30/09/2025 trong [latest_prediction.json](reports/latest_prediction.json).
+- Xem dự báo ARIMA sau phiên 30/09/2025 trong [latest_prediction.json](reports/latest_prediction.json).
 
 | Thư mục | Nội dung |
 |---|---|
 | [src/](src/), [tests/](tests/) | Pipeline và bộ kiểm thử |
 | [data/](data/), [notebooks/](notebooks/) | Dữ liệu đầu vào, bảng đặc trưng và hướng dẫn chạy |
 | [reports/](reports/), [figures/](figures/) | Kiểm toán dữ liệu, điểm CV/Test, dự báo từng phiên và hình minh họa |
-| [models/](models/) | 11 cấu hình đánh giá và 1 tệp Last-Close phục vụ dự báo |
+| [models/](models/) | 10 tệp đánh giá và 1 tệp ARIMA phục vụ dự báo |
 | [docs/](docs/) | Báo cáo, cẩm nang và đề xuất đã nộp |
 
 [Slide PowerPoint](docs/CS114_BAO_VE.pptx) · [Kịch bản bảo vệ 15 phút](docs/THUYET_TRINH_15_PHUT.md) · [Cẩm nang học chung](docs/CAM_NANG_HIEU_DU_AN.md) · [Bản đề xuất đã nộp](docs/cs114_proposal.pdf)

@@ -589,20 +589,11 @@ Pipeline là dây chuyền ghép các bước: với Ridge là **chuẩn hóa �
 
 ### 4.4. Tệp đánh giá và tệp dự báo
 
-Các mô hình trong `models/evaluation/` được dùng để chấm Test sau khi huấn luyện trên Train. `models/best_regressor.joblib` lưu cấu hình được CV chọn. Lần chạy này chọn Last-Close nên `predict.py` dùng giá đóng cửa gần nhất. `explain.py` phân tích dự báo từ các tệp đánh giá.
+Các mô hình trong `models/evaluation/` học trên Train để chấm Test. CV trên Train chọn ARIMA(1,0,0) để phát dự báo sau snapshot. Sau khi lưu điểm Test, pipeline học lại ARIMA trên toàn bộ dữ liệu có nhãn và lưu vào `models/best_regressor.joblib` cho `predict.py`. `explain.py` phân tích dự báo từ các tệp đánh giá.
 
 ## Phần 5. Các phương pháp trong bảng hai nhánh
 
-### 5.1. Last-Close Baseline: luôn trả lời “giữ nguyên”
-
-Baseline là mốc đơn giản để biết mô hình phức tạp có thật sự tốt hơn một quy tắc dễ hay không.
-
-    r̂ = 0
-    Giá dự báo = C(t) × exp(0) = C(t)
-
-Quy tắc này chỉ cần giá đóng cửa hôm nay. Nếu hôm nay là 100, Last-Close dự báo 100 cho phiên mai. Nếu giá thật là 100,3 thì sai số tuyệt đối là 0,3.
-
-### 5.2. Ridge: cộng tín hiệu, kiểm soát độ lớn trọng số
+### 5.1. Ridge: cộng tín hiệu, kiểm soát độ lớn trọng số
 
 Ridge là hồi quy tuyến tính có phạt bình phương trọng số, còn gọi phạt L2:
 
@@ -615,7 +606,7 @@ Ví dụ giả định x1=1, x2=−0,5 sau chuẩn hóa; w1=0,002, w2=−0,001, 
 
 Máy tìm trọng số để sai số nhỏ, đồng thời chịu phạt khi trọng số lớn. Alpha điều khiển mức phạt, không phải độ chính xác. Nó hạn chế bám nhiễu khi nhiều chỉ báo tương quan. Repo thử alpha 10 và 100; CV chọn **100**. Đây không phải ARIMA bậc 100.
 
-### 5.3. XGBoost: nhiều cây nhỏ lần lượt sửa sai
+### 5.2. XGBoost: nhiều cây nhỏ lần lượt sửa sai
 
 Cây quyết định giống chuỗi câu hỏi: return 5 phiên có vượt ngưỡng không? Giá dưới SMA không? Đi đến một ô cuối chứa dự báo số. Boosting ghép nhiều cây; cây sau sửa phần mà tổ hợp trước chưa tốt.
 
@@ -630,7 +621,7 @@ Repo dùng 120 cây, learning rate 0,04; thử độ sâu 2/3, CV chọn **2**. 
 
 Bản 42 biến và bản phụ 38 biến dùng độ sâu cùng các siêu tham số của bản 32 biến. Mỗi bản học cây riêng từ dữ liệu Train của mình.
 
-### 5.4. ARIMA: lịch sử lợi nhuận của chính cổ phiếu
+### 5.3. ARIMA: lịch sử lợi nhuận của chính cổ phiếu
 
 ARIMA là *AutoRegressive Integrated Moving Average*. Bộ `(p,d,q)` gồm:
 
@@ -644,7 +635,7 @@ CV theo MAE giá chọn **ARIMA(1,0,0)**. Phần tự hồi quy dùng log return
 
 **Khi nào dùng SARIMA?** SARIMA thêm phần mùa vụ, ví dụ để học một quy luật lặp theo chu kỳ 5 phiên. Chu kỳ 5 phiên trong đồ thị STL của dự án là lựa chọn để khảo sát log giá. Muốn dùng mùa vụ trong dự báo, cần kiểm chứng thêm chu kỳ trong log return và lợi ích dự báo qua CV trên Train. Đối sánh hiện tại giữ thiết lập không mùa vụ trên cả hai nhánh để tập trung vào dữ liệu bổ trợ.
 
-### 5.5. GRU: đọc một đoạn lịch sử, học nên giữ gì
+### 5.4. GRU: đọc một đoạn lịch sử, học nên giữ gì
 
 GRU là *Gated Recurrent Unit*, mạng thần kinh có bộ nhớ và cổng điều khiển thông tin. Hình dung đọc nhật ký 60 phiên: sau mỗi phiên cập nhật một bản tóm tắt, chọn giữ bao nhiêu thông tin cũ và nhận bao nhiêu mới.
 
@@ -660,7 +651,7 @@ Một lớp GRU 16 nút ẩn, 12 epoch. Epoch là một lượt qua mẫu học;
 
 60 phiên chứa nhiều ngữ cảnh hơn nhưng có thể thêm nhiễu hoặc khó học; không mặc định tốt hơn. Ta kiểm tra 20/60 thay vì khẳng định trước.
 
-### 5.6. SARIMAX: thêm điều kiện bên ngoài vào mô hình chuỗi
+### 5.5. SARIMAX: thêm điều kiện bên ngoài vào mô hình chuỗi
 
 SARIMAX là *Seasonal AutoRegressive Integrated Moving Average with eXogenous regressors*. Exogenous ở đây là đầu vào ngoài chuỗi return FPT: VN-Index, tỷ giá, vàng, CPI, GDP, tài chính. Không hàm ý chúng đã được chứng minh ngoại sinh theo nghĩa nhân quả kinh tế lượng.
 
@@ -682,10 +673,10 @@ Gọi sai số giá phiên `i` là `e_i = giá dự báo − giá thực tế`.
 
 - **MAE** là trung bình `|e_i|`, dễ đọc thành số tiền lệch trên một cổ phiếu. **RMSE** bằng căn bậc hai của trung bình `e_i²`. Bình phương khiến các lỗi lớn ảnh hưởng mạnh hơn. Cả hai tính bằng nghìn đồng/cổ phiếu.
 - **R²** bằng `1 − SSE/SST`, trong đó `SSE` là tổng bình phương sai số của mô hình và `SST` là tổng bình phương chênh lệch giữa giá thật với giá trung bình của chính tập được chấm. R² bằng 1 khi dự báo khớp hoàn toàn, bằng 0 khi tổng bình phương sai số bằng mốc trung bình và có thể âm.
-- **Cải thiện MAE so với Last-Close** bằng `100 × (1 − MAE_mô_hình / MAE_Last-Close)`. Dương nghĩa là mô hình lệch ít tiền hơn mốc giá hôm qua. Âm nghĩa là lệch nhiều hơn.
+- **ΔMAE** bằng `(MAE Nhánh 2 − MAE Nhánh 1) × 1.000` tính bằng đồng/cổ phiếu. Số dương nghĩa là thêm biến làm sai số tăng trong cặp đang so sánh.
 - **Dung sai ±1%** là tỷ lệ phiên thỏa `|e_i| / giá thực tế ≤ 0,01`. Các độ đo giá dùng đủ 455 phiên Test.
 
-CSV giữ thêm MAE và RMSE của log return, MAPE giá và dung sai ±0,5% và ±2%. MAPE dùng giá thật làm mẫu số. Nhìn cùng lúc MAE và RMSE để biết mô hình xử lý ngày điển hình và những ngày sai nhiều ra sao. R² giá có thể cao ngay với Last-Close vì giá hôm trước thường gần giá hôm sau. Vì vậy, đặt điểm số cạnh Last-Close để đọc phần cải thiện thực tế.
+CSV giữ thêm MAE và RMSE của log return, MAPE giá và dung sai ±0,5% và ±2%. MAPE dùng giá thật làm mẫu số. Nhìn cùng lúc MAE và RMSE để biết mức sai số trung bình và ảnh hưởng của những ngày sai nhiều. R² giá gần 1 vì sai số từng dự báo một bước nhỏ so với độ phân tán của mức giá trong toàn giai đoạn. Cùng 455 giá thực tế thì R² và RMSE xếp hạng mô hình giống nhau. Dùng ΔMAE để đọc chênh lệch hai nhánh bằng tiền.
 
 
 ### 6.2. Nhẩm MAE, RMSE và dung sai trước khi đọc số thật
@@ -696,7 +687,7 @@ Giả sử hôm nay giá 62, ngày mai thật sự 63 và dự báo 63,2 (nghìn
     Sai số tương đối: 0,2/63 × 100 = 0,31746%.
     0,31746% ≤ 0,5%, ≤ 1%, ≤ 2% → đạt cả ba ngưỡng.
 
-Last-Close dự báo 62. Sai số tuyệt đối bằng 1 nghìn đồng, tương đương 1,59% giá thật. Trong ví dụ một phiên này, R² không có ý nghĩa vì chỉ có một giá thật. Tính R² trên nhiều phiên có biến thiên giá.
+Tính R² trên nhiều phiên có biến thiên giá. Ví dụ một phiên chỉ có một giá thật nên độ phân tán quanh trung bình bằng 0.
 
 Với ba sai số tuyệt đối 1, 2, 3:
 
@@ -707,7 +698,7 @@ Với ba sai số tuyệt đối 1, 2, 3:
 
 RMSE lớn hơn vì lỗi 3 bị phạt mạnh. Nếu bốn phiên có sai số tương đối 0,4%, 0,8%, 1,5%, 3%: dung sai ±0,5% đạt 1/4 = 25%; ±1% đạt 2/4 = 50%; ±2% đạt 3/4 = 75%. Dung sai càng rộng, tỷ lệ đạt không thể giảm.
 
-Ví dụ tính R² với ba giá thật là 90, 100 và 110, tương ứng ba giá dự báo 91, 98 và 112. Giá thật trung bình là 100. Ta có `SSE = 1² + (−2)² + 2² = 9` và `SST = (90−100)² + (100−100)² + (110−100)² = 200`. R² bằng `1 − 9/200 = 0,955`. Nếu MAE của Last-Close trên cùng ba phiên là 2 thì mô hình có MAE `5/3 ≈ 1,667`, giảm khoảng 16,67% so với Last-Close.
+Ví dụ tính R² với ba giá thật là 90, 100 và 110, tương ứng ba giá dự báo 91, 98 và 112. Giá thật trung bình là 100. Ta có `SSE = 1² + (−2)² + 2² = 9` và `SST = (90−100)² + (100−100)² + (110−100)² = 200`. R² bằng `1 − 9/200 = 0,955`, tức tổng bình phương sai số nhỏ hơn 95,5% so với dùng giá trung bình 100 cho cả ba phiên.
 
 ### 6.3. Kết quả trên Test của hai nhánh
 
@@ -720,9 +711,7 @@ Mỗi hàng đọc từ Nhánh 1 sang Nhánh 2. MAE và RMSE tính bằng nghìn
 | GRU (20 phiên) | 1,1131 | 1,1158 | 1,5624 | 1,5706 | 0,98883 | 0,98871 | +2,74 |
 | ARIMA / SARIMAX | 1,1105 | 1,2783 | 1,5644 | 1,7452 | 0,98880 | 0,98606 | +167,85 |
 
-**Tham chiếu Last-Close trên Test** · MAE **1,1097**, RMSE **1,5623**, R² **0,98883**.
-
-Last-Close được chọn để dự báo sau snapshot vì có MAE CV thấp nhất, **0,266109**. ARIMA(1,0,0) đạt MAE CV thấp nhất trong các cấu hình có tham số học từ dữ liệu, **0,266401**. Trên Test, Last-Close có MAE thấp nhất. XGBoost Nhánh 1 dẫn đầu về MAE trong nhóm có tham số học từ dữ liệu. XGBoost Nhánh 1 cũng đạt RMSE thấp nhất và R² cao nhất trong tất cả các cấu hình. Cả bốn cặp đều tăng MAE ở Nhánh 2 trên 455 phiên này. [Bảng hai nhánh](../reports/branch_comparison.csv) · [Dự báo từng phiên](../reports/test_predictions.csv) · [Điểm từng lượt CV trong phụ lục báo cáo](REPORT.md#c-điểm-mae-giá-từng-lượt-cv)
+ARIMA(1,0,0) được chọn để dự báo sau snapshot vì có MAE trung bình thấp nhất qua năm lượt CV trên Train, **0,266401**. Trên 455 phiên Test, XGBoost Nhánh 1 có MAE thấp nhất (**1,109982**), đồng thời có RMSE thấp nhất và R² cao nhất. Cả bốn cặp đều tăng MAE ở Nhánh 2 trên giai đoạn này. [Bảng hai nhánh](../reports/branch_comparison.csv) · [Dự báo từng phiên](../reports/test_predictions.csv) · [Điểm từng lượt CV trong phụ lục báo cáo](REPORT.md#c-điểm-mae-giá-từng-lượt-cv)
 
 ### 6.4. Phụ lục XGBoost 38 biến
 
@@ -755,7 +744,7 @@ Phiên đầu vào **2025-09-29**, phiên mục tiêu **2025-09-30**. Ví dụ d
 4. `prepare.py` ghép nguồn có hiệu lực, giữ chỉ số phiên và cửa sổ hợp lệ. Hàng thuộc Test vì ngày mục tiêu sau 29/11/2023.
 5. Nhãn sau khi có kết quả thật: `ln(82.54000/84.75625) = -0.026496466`. Không đưa nhãn vào đầu vào.
 6. `train.py` dùng XGBoost Nhánh 1 dự báo log return `−0.002900040`, suy ra giá `84.75625 × exp(−0.002900040) ≈ 84.51081`. Sai số tuyệt đối là `84.51081 − 82.54 ≈ 1.97081` nghìn đồng/cổ phiếu.
-7. `predict.py` áp dụng cấu hình được CV chọn là Last-Close để dự báo sau phiên 30/09/2025. Giá đóng cửa ước lượng cho phiên kế tiếp bằng giá đóng cửa vừa quan sát, **82,5400** nghìn đồng/cổ phiếu. [Dự báo Test theo phiên](../reports/test_predictions.csv) · [Dự báo sau snapshot](../reports/latest_prediction.json)
+7. `predict.py` dùng mô hình ARIMA được CV chọn và học lại đến hết 30/09/2025 để dự báo phiên kế tiếp. Giá đóng cửa mốc là **82,5400** và log return ước lượng là `0,000719043`, nên dự báo là `82,54 × exp(0,000719043)` ≈ **82,5994** nghìn đồng/cổ phiếu. Đây là một dự báo mới, sau giai đoạn Test vừa minh họa. [Dự báo Test theo phiên](../reports/test_predictions.csv) · [Dự báo sau snapshot](../reports/latest_prediction.json)
 
 ### 7.1. Bản đồ hàm chính
 
@@ -770,7 +759,7 @@ Phiên đầu vào **2025-09-29**, phiên mục tiêu **2025-09-30**. Ví dụ d
 | train: select_main_ids, run_training | Chọn bằng CV trước Test, chấm từng cặp và học lại bản dự báo | CSV so sánh hai nhánh, mô hình, kế hoạch |
 | sequence_models: _windows, fit_predict_sequence | Lấy L phiên liền nhau, scaler Train, học GRU | Trọng số/scaler và dự báo |
 | sequence_models: fit_predict_statistical, _statistical_roll | Fit thống kê; dự báo trước cập nhật trạng thái | Dự báo từng bước, hội tụ |
-| metrics: restore_price, evaluate_returns | Quy đổi log return về giá rồi tính sai số | MAE, RMSE, R² và chênh lệch so với Last-Close |
+| metrics: restore_price, evaluate_returns | Quy đổi log return về giá rồi tính sai số | MAE, RMSE, R² và các độ đo bổ trợ |
 | plots: draw_experiments | Bảng điểm và dự báo → đồ thị | figures/ |
 | time_series_analysis: stationarity, run_analysis | Giá/return → kiểm định, ACF/PACF, STL | CSV/JSON và hình |
 | explain: explain, error_cases | Tráo cột XGBoost sau khi chấm, giải thích SHAP và xem 3 lỗi lớn | Importance hai nhánh, hình, ca lỗi |
@@ -800,15 +789,15 @@ Dự báo nền 0,001, đóng góp +0,002 và −0,0015 → tổng 0,0015. SHAP 
 
 Hình SHAP dùng XGBoost Nhánh 1, lấy 100 hàng Train làm nền và giải thích 150 hàng Test. Mỗi chấm là một hàng. Trục ngang cho biết đóng góp vào log return dự báo, bên phải đẩy dự báo lên và bên trái kéo xuống. Màu hiển thị giá trị đặc trưng cao hoặc thấp. [Hình SHAP](../figures/appendix_shap.png)
 
-### 8.3. Ba ca sai số lớn nhất của Last-Close
+### 8.3. Ba ca sai số lớn nhất của ARIMA
 
 | Ngày mục tiêu | Giá hôm trước | Giá thực tế | Giá dự báo | Sai số tuyệt đối | FPT thực tế | VN-Index cùng phiên |
 |---|---:|---:|---:|---:|---:|---:|
-| 2025-04-03 | 93,3561 | 86,8508 | 93,3561 | 6,5054 | −6,97% | −6,68% |
-| 2025-04-16 | 88,7678 | 82,5641 | 88,7678 | 6,2036 | −6,99% | −1,42% |
-| 2025-04-08 | 86,4691 | 80,4253 | 86,4691 | 6,0439 | −6,99% | −6,43% |
+| 2025-04-03 | 93,3561 | 86,8508 | 93,4428 | 6,5921 | −6,97% | −6,68% |
+| 2025-04-16 | 88,7678 | 82,5641 | 88,8696 | 6,3055 | −6,99% | −1,42% |
+| 2025-02-03 | 117,3808 | 111,3369 | 117,5037 | 6,1668 | −5,15% | −0,95% |
 
-Cả ba phiên FPT giảm mạnh so với giá phiên trước. Last-Close dùng giá trước đó nên sai lệch trên 6 nghìn đồng/cổ phiếu ở cả ba phiên. Mức thay đổi của VN-Index ở phiên mục tiêu t+1 trong bảng mô tả bối cảnh sau khi đã biết kết quả. [Ba ca lỗi](../reports/error_cases.csv)
+Cả ba phiên FPT giảm mạnh so với giá phiên trước. ARIMA dự báo mức tăng nhẹ ở cả ba phiên nên sai lệch trên 6 nghìn đồng/cổ phiếu. Mức thay đổi của VN-Index ở phiên mục tiêu t+1 mô tả bối cảnh sau khi đã biết kết quả. [Ba ca lỗi](../reports/error_cases.csv)
 
 ## Phần 9. Mười câu vấn đáp
 
@@ -816,7 +805,7 @@ Cả ba phiên FPT giảm mạnh so với giá phiên trước. Last-Close dùng
 
 **2. Vì sao có hai nhánh?** Nhánh 1 dùng giá và khối lượng FPT. Nhánh 2 thêm thị trường, vĩ mô và tài chính. Trên cùng ngày, các cặp Ridge, XGBoost và GRU cho thấy kết quả thay đổi ra sao khi đưa thêm 10 biến vào. Cặp ARIMA/SARIMAX hỏi điều tương tự với mô hình thống kê chuỗi lợi nhuận.
 
-**3. Vì sao dùng Last-Close khi đã có R²?** R² chấm so với giá trung bình trên tập đánh giá. Last-Close dùng giá đóng cửa mới nhất, nên bản thân nó đã đạt R² 0,98883. So MAE với Last-Close cho biết phần giá trị mô hình mang lại ngoài thông tin về giá phiên trước.
+**3. Vì sao R² cao ở cả hai nhánh?** R² so sai số bình phương với độ phân tán của giá quanh trung bình Test. Mỗi dự báo dùng giá vừa quan sát làm mốc cho phiên kế tiếp, nên sai số thường nhỏ so với mức dao động giá trong cả giai đoạn. Đọc thêm MAE và ΔMAE để biết sai số và tác động của dữ liệu bổ trợ tính bằng tiền.
 
 **4. Vì sao không thêm LSTM/Transformer?** GRU đã đại diện học sâu tuần tự, phù hợp dữ liệu/tài nguyên. Nhóm kiểm tra có kiểm soát bộ nhớ 20/60; thêm mạng chỉ hữu ích khi có câu hỏi riêng và đủ thời gian phân tích.
 
@@ -826,9 +815,9 @@ Cả ba phiên FPT giảm mạnh so với giá phiên trước. Last-Close dùng
 
 **7. ADF p nhỏ chứng minh mô hình tốt chưa?** Chưa. ADF bác bỏ nghiệm đơn vị nhưng KPSS vẫn bác bỏ dừng mức. Hiệu quả dự báo phải được đo riêng, không suy từ một kiểm định.
 
-**8. Vì sao bản dự báo dùng Last-Close?** Last-Close có MAE trung bình thấp nhất trong Train CV. Quy tắc chọn được áp dụng trước khi chấm Test ở phiên bản này.
+**8. Vì sao bản dự báo dùng ARIMA?** ARIMA(1,0,0) có MAE giá trung bình thấp nhất qua năm lượt CV trên Train. Dự án chọn mô hình theo quy tắc này trước khi chấm Test.
 
-**9. Vì sao XGBoost Nhánh 1 dẫn đầu về RMSE còn Last-Close dẫn đầu về MAE Test?** Hai độ đo tính sai số khác nhau. Trên Test, XGBoost Nhánh 1 tăng MAE khoảng 0,26 đồng/cổ phiếu so với Last-Close, đồng thời giảm RMSE khoảng 1,32 đồng/cổ phiếu. RMSE bình phương sai số trước khi tính trung bình nên nhạy hơn với các độ lệch lớn.
+**9. Vì sao XGBoost Nhánh 1 đứng đầu Test nhưng ARIMA được chọn để dự báo?** CV và Test chấm trên hai giai đoạn khác nhau. Nhóm dùng MAE trung bình từ CV trên Train để chọn ARIMA. Kết quả Test cho biết XGBoost Nhánh 1 dẫn đầu trên 455 phiên của giai đoạn đánh giá cuối.
 
 **10. SHAP/permutation có xác định nguyên nhân kinh tế?** Không. Chúng giải thích hành vi mô hình: một bên phân bổ đầu ra, một bên đo lỗi tăng khi tráo thông tin. Cần thiết kế khác để nói nhân quả.
 

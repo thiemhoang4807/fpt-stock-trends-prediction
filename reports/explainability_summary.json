@@ -9,12 +9,12 @@
   "repeats": 10,
   "shap_background": "100 Train rows",
   "shap_sample_rows": 150,
-  "error_model": "last_close",
+  "error_model": "arima",
   "error_selection": "three largest absolute price errors on final Test",
   "error_dates": [
     "2025-04-03",
     "2025-04-16",
-    "2025-04-08"
+    "2025-02-03"
   ],
   "interpretation": "Post-hoc explanation only; do not use these Test importances to tune the current model."
 }

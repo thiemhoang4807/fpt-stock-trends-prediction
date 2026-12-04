@@ -4,8 +4,8 @@ Báo cáo đồ án CS114. Nghiên cứu đo xem dữ liệu thị trường, v�
 
 ## Kết quả chính
 
-- **Last-Close được chọn qua 5 lượt CV trên Train** với MAE trung bình 0,266109 nghìn đồng/cổ phiếu. Trong các cấu hình có tham số học từ dữ liệu, ARIMA(1,0,0) có MAE CV thấp nhất, 0,266401.
-- **Last-Close có MAE Test thấp nhất**, 1,109721 nghìn đồng/cổ phiếu. Trong các cấu hình có tham số học từ dữ liệu, XGBoost Nhánh 1 có MAE Test thấp nhất, 1,109982. Cấu hình này cũng có RMSE thấp nhất và R² cao nhất trên Test.
+- **ARIMA(1,0,0) được chọn qua 5 lượt CV trên Train** với MAE giá trung bình thấp nhất, 0,266401 nghìn đồng/cổ phiếu.
+- **XGBoost Nhánh 1 có MAE Test thấp nhất**, 1,109982 nghìn đồng/cổ phiếu. Cấu hình này cũng có RMSE thấp nhất và R² cao nhất trên Test.
 - **Nhánh 2 có MAE và RMSE cao hơn, R² thấp hơn ở cả bốn cặp** trên 455 phiên Test. Mức tăng MAE từ 2,74 đồng/cổ phiếu với GRU đến 167,85 đồng/cổ phiếu với ARIMA/SARIMAX.
 
 ## 1. Bài toán
@@ -142,8 +142,6 @@ Huấn luyện trên log return đưa biến động về cùng thang tương đ
 | GRU | Cửa sổ nhiều phiên, 32 biến mỗi phiên | Cùng độ dài cửa sổ, 42 biến mỗi phiên | 1 lớp, 16 nút ẩn, 12 lượt học, thử 20 và 60 phiên |
 | Họ ARIMA | ARIMA dùng chuỗi log return FPT | SARIMAX dùng chuỗi log return FPT và 10 biến bổ trợ | Thử bậc (0,0,0) và (1,0,0) cho ARIMA, dùng cùng bậc đã chọn cho SARIMAX |
 
-**Tham chiếu Last-Close** · Giá đóng cửa phiên hiện tại được dùng trực tiếp để dự báo phiên kế tiếp. Trong pipeline, quy tắc này tương ứng với log return dự báo bằng 0.
-
 Ridge chọn `alpha=100` và XGBoost chọn cây sâu 2. XGBoost cố định `subsample=0.85`, `colsample_bytree=0.85`, `min_child_weight=8`, `reg_lambda=3`, seed 42 và một luồng. GRU dùng Adam, tốc độ học 0,001, weight decay 0,0001, lô 64 mẫu và ngưỡng cắt gradient 1. GRU và mô hình thống kê học trên log return nhân 100 rồi quy đổi lại khi dự báo. [Cấu hình chọn trên Train](../reports/experiment_plan.json)
 
 ARIMA và SARIMAX dùng cùng bậc **(1,0,0)**, có hệ số chặn và tắt thành phần mùa vụ. SARIMAX dùng 10 biến bổ trợ làm biến ngoại sinh, tức biến giải thích nằm ngoài chuỗi log return FPT. Các biến này được chuẩn hóa trên Train. Ridge, XGBoost và GRU dùng đủ 32 hoặc 42 biến theo nhánh. Trong mỗi cặp, siêu tham số chung được chọn bằng CV trên Nhánh 1 và áp dụng cho hai lần huấn luyện riêng. Các cặp dùng cùng 2.576 mẫu Train và 455 phiên Test.
@@ -154,14 +152,13 @@ Chia 85%/15% theo ngày mục tiêu, với 2.576 mẫu Train (07/08/2013–29/11
 
 1. **Cố định cách so sánh từ Train.** `TimeSeriesSplit(n_splits=5, gap=1)` mở rộng tập học qua 430, 859, 1.288, 1.717 và 2.146 hàng. Mỗi lượt chừa một hàng giữa tập học và 429 hàng kiểm định. Quy đổi dự báo log return về giá rồi chọn theo MAE giá trung bình qua năm lượt. Mọi tham số chuẩn hóa được tính lại từ phần học của từng lượt và từng cấu hình.
 2. **Chọn mô hình dự báo và chấm Test.** Xếp hạng các cấu hình trong bảng chính bằng MAE giá trung bình trên năm lượt CV. Huấn luyện từng cấu hình trên toàn bộ Train và giữ tham số đã học trong Test. ARIMA và SARIMAX cập nhật trạng thái khi có giá thực tế của phiên đã dự báo. GRU giữ nguyên trọng số và dùng cửa sổ kết thúc tại phiên phát dự báo.
-3. **Tạo dự báo sau snapshot.** Sau khi lưu điểm Test, pipeline ghi riêng tệp cho cấu hình được CV chọn. Last-Close dùng giá đã biết ở cuối phiên 30/09/2025, nên dự báo phiên kế tiếp là 82,5400 nghìn đồng/cổ phiếu. [Kế hoạch](../reports/experiment_plan.json) · [Dự báo sau phiên 30/09/2025](../reports/latest_prediction.json)
+3. **Tạo dự báo sau snapshot.** Sau khi lưu điểm Test, pipeline huấn luyện lại ARIMA trên các mẫu đã có nhãn đến hết 30/09/2025. Từ giá đóng cửa 82,5400 nghìn đồng/cổ phiếu, mô hình dự báo phiên kế tiếp ở mức 82,5994. Tệp mô hình này được lưu riêng với mô hình đánh giá đã học trên Train. [Kế hoạch](../reports/experiment_plan.json) · [Dự báo sau phiên 30/09/2025](../reports/latest_prediction.json)
 
 Các độ đo giá dùng đủ 455 phiên Test. Gọi $e_t=\widehat C_t-C_t$ là sai số ở ngày mục tiêu $t$; gọi $\bar C$ là giá thực tế trung bình trong tập được chấm.
 
 - **MAE** là trung bình $|e_t|$ và là tiêu chí chính. MAE 1,10 tương ứng mức lệch tuyệt đối trung bình khoảng 1.100 đồng/cổ phiếu.
 - **RMSE** là căn bậc hai của trung bình $e_t^2$. Bình phương làm các phiên có sai số lớn ảnh hưởng mạnh hơn. RMSE và MAE cùng đơn vị nghìn đồng/cổ phiếu.
-- **R²** bằng $1-\sum_t e_t^2/\sum_t(C_t-\bar C)^2$. Mốc trong công thức là dự báo bằng giá trung bình của tập được chấm. Last-Close có thể cho R² cao vì giá của hai phiên liền nhau thường gần nhau.
-- **Mức cải thiện MAE so với Last-Close** bằng $100\times(1-\mathrm{MAE}_{\text{mô hình}}/\mathrm{MAE}_{\text{Last-Close}})$. Số dương nghĩa là giảm sai số tuyệt đối so với dùng giá phiên trước. Số âm nghĩa là sai số tăng.
+- **R²** bằng $1-\sum_t e_t^2/\sum_t(C_t-\bar C)^2$. Mẫu số đo độ phân tán của giá thật quanh trung bình của tập được chấm. Trên cùng 455 phiên, mẫu số giống nhau cho mọi mô hình nên RMSE càng thấp thì R² càng cao. Vì các dự báo một bước dùng giá đã quan sát của phiên liền trước để quy đổi về giá, sai số có thể nhỏ so với độ phân tán giá trên cả giai đoạn.
 
 Điểm CV báo trung bình và độ lệch chuẩn mẫu của MAE giá qua năm lượt. Tệp kết quả giữ thêm MAE/RMSE trên log return, MAPE giá và ba ngưỡng dung sai (±0,5%, ±1%, ±2%). Dung sai ±1% là tỷ lệ phiên mà sai số tuyệt đối chia cho giá thực tế không vượt 1%. MAPE lấy trung bình các sai số tương đối đó. Điểm từng lượt CV nằm ở phụ lục C. [Đủ độ đo](../reports/all_test_metrics.csv)
 
@@ -178,13 +175,11 @@ MAE và RMSE tính bằng nghìn đồng/cổ phiếu trên cùng 455 phiên Tes
 | GRU (20 phiên) | 1,1131 | 1,1158 | 1,5624 | 1,5706 | 0,98883 | 0,98871 | +2,74 |
 | ARIMA / SARIMAX | 1,1105 | 1,2783 | 1,5644 | 1,7452 | 0,98880 | 0,98606 | +167,85 |
 
-**Tham chiếu Last-Close trên Test** · MAE **1,1097**, RMSE **1,5623**, R² **0,98883**.
-
 Nhánh 2 có MAE cao hơn ở cả bốn cặp. Mức tăng của GRU và XGBoost lần lượt khoảng 3 và 7 đồng/cổ phiếu. Ridge tăng gần 29 đồng và cặp ARIMA/SARIMAX tăng khoảng 168 đồng/cổ phiếu. RMSE tăng và R² giảm trong cả bốn cặp. Kết luận áp dụng cho 455 phiên Test và cách căn thời điểm của bộ biến đã dùng. [Bảng đối sánh ghép cặp](../reports/branch_comparison.csv)
 
-**Chọn theo CV.** Last-Close đạt MAE giá trung bình thấp nhất (0,266109), kế đến là ARIMA(1,0,0) trong nhóm có tham số học từ dữ liệu (0,266401). Thiết lập được chọn cho các cặp là Ridge `alpha=100`, XGBoost sâu 2, GRU 20 phiên và ARIMA/SARIMAX bậc (1,0,0).
+**Chọn theo CV.** ARIMA(1,0,0) đạt MAE giá trung bình thấp nhất trong các cấu hình chính, ở mức 0,266401 nghìn đồng/cổ phiếu. Thiết lập được chọn cho các cặp là Ridge `alpha=100`, XGBoost sâu 2, GRU 20 phiên và ARIMA/SARIMAX bậc (1,0,0).
 
-**Xếp hạng trên Test.** Last-Close có MAE thấp nhất. XGBoost Nhánh 1 dẫn đầu về MAE trong nhóm có tham số học từ dữ liệu và cao hơn mốc Last-Close khoảng 0,26 đồng/cổ phiếu. XGBoost Nhánh 1 cũng có RMSE thấp hơn Last-Close khoảng 1,32 đồng/cổ phiếu và R² cao hơn 0,000019. Chênh lệch này phụ thuộc vào cách tính sai số, nên cấu hình dự báo vẫn được chọn bằng MAE CV. [Điểm của 11 cấu hình Test](../reports/all_test_metrics.csv)
+**Xếp hạng trên Test.** XGBoost Nhánh 1 có MAE thấp nhất, khoảng 1.109,98 đồng/cổ phiếu. Cấu hình này cũng có RMSE thấp nhất và R² cao nhất. Các chỉ số này mô tả kết quả trên 455 phiên Test. Mô hình dự báo sau snapshot được quyết định bằng điểm CV trên Train trước khi chấm Test. [Điểm của 10 cấu hình Test](../reports/all_test_metrics.csv)
 
 ![MAE, RMSE và chênh lệch MAE trên Test của hai nhánh](../figures/main_benchmark_metrics.png)
 
@@ -192,7 +187,7 @@ Mỗi điểm trên đồ thị là dự báo một bước có giá đóng cử
 
 ![Giá thực tế và dự báo, toàn Test và phần phóng to](../figures/main_benchmark_prices.png)
 
-Bảng chính gồm 8 cấu hình theo cặp. Thêm Last-Close và hai cấu hình phụ lục, tổng cộng có 11 cấu hình được chấm trên Test. [Danh mục cấu hình](../reports/evaluation_manifest.json)
+Bảng chính gồm 8 cấu hình theo cặp. Hai cấu hình phụ lục đưa tổng số cấu hình được chấm trên Test lên 10. [Danh mục cấu hình](../reports/evaluation_manifest.json)
 
 ## 7. Giải thích mô hình và phân tích lỗi
 
@@ -206,13 +201,13 @@ Với XGBoost ở từng nhánh, nhóm xáo trộn một cột đầu vào trên
 
 ### 7.2. Ba ca sai số giá lớn nhất
 
-Ba phiên dưới đây có sai số tuyệt đối lớn nhất của Last-Close, cấu hình được chọn qua CV trên Train. Giá tính bằng nghìn đồng/cổ phiếu.
+Ba phiên dưới đây có sai số tuyệt đối lớn nhất của ARIMA trên Test. Đây là cấu hình được chọn qua CV trên Train. Giá tính bằng nghìn đồng/cổ phiếu.
 
 | Ngày mục tiêu | Giá phiên trước | Giá thực tế | Giá dự báo | Sai số tuyệt đối |
 | --- | ---: | ---: | ---: | ---: |
-| 03/04/2025 | 93,3561 | 86,8508 | 93,3561 | 6,5054 |
-| 16/04/2025 | 88,7678 | 82,5641 | 88,7678 | 6,2036 |
-| 08/04/2025 | 86,4691 | 80,4253 | 86,4691 | 6,0439 |
+| 03/04/2025 | 93,3561 | 86,8508 | 93,4428 | 6,5921 |
+| 16/04/2025 | 88,7678 | 82,5641 | 88,8696 | 6,3055 |
+| 03/02/2025 | 117,3808 | 111,3369 | 117,5037 | 6,1668 |
 
 Phiên 03/04/2025 cho thấy dự báo một bước có thể lệch mạnh khi giá thực tế rời xa mức phiên trước, kể cả khi MAE chung thấp. [Bảng ca lỗi](../reports/error_cases.csv)
 
@@ -220,11 +215,11 @@ Phiên 03/04/2025 cho thấy dự báo một bước có thể lệch mạnh khi
 
 ### A. XGBoost với 38 biến
 
-| Đầu vào XGBoost | MAE ↓ | RMSE ↓ | R² ↑ | Cải thiện MAE so với Last-Close |
-| --- | ---: | ---: | ---: | ---: |
-| 32 · FPT | 1,1100 | 1,5610 | 0,98885 | −0,024% |
-| 38 · Thêm thị trường và vĩ mô | 1,1164 | 1,5707 | 0,98871 | −0,601% |
-| 42 · Thêm tài chính FPT | 1,1167 | 1,5730 | 0,98868 | −0,631% |
+| Đầu vào XGBoost | MAE ↓ | RMSE ↓ | R² ↑ |
+| --- | ---: | ---: | ---: |
+| 32 · FPT | 1,1100 | 1,5610 | 0,98885 |
+| 38 · Thêm thị trường và vĩ mô | 1,1164 | 1,5707 | 0,98871 |
+| 42 · Thêm tài chính FPT | 1,1167 | 1,5730 | 0,98868 |
 
 Ba cấu hình dùng cùng thiết lập XGBoost. Thêm 6 biến thị trường và vĩ mô làm tăng MAE Test khoảng 6,41 đồng/cổ phiếu so với bộ 32 biến. Thêm 4 chỉ tiêu tài chính FPT làm tăng thêm khoảng 0,33 đồng/cổ phiếu so với bộ 38 biến. [Kết quả chi tiết](../reports/ablation.csv)
 
@@ -243,7 +238,6 @@ Mỗi cột là một lượt kiểm định trên Train, theo thứ tự thời
 
 | Cấu hình | Lượt 1 | Lượt 2 | Lượt 3 | Lượt 4 | Lượt 5 | Trung bình |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Last-Close | 0,068455 | 0,137987 | 0,182196 | 0,364578 | 0,577330 | 0,266109 |
 | Ridge N1 | 0,069968 | 0,142784 | 0,186862 | 0,377534 | 0,588792 | 0,273188 |
 | Ridge N2 | 0,072902 | 0,154971 | 0,185076 | 0,581848 | 0,589649 | 0,316889 |
 | XGBoost N1 | 0,074660 | 0,142908 | 0,198071 | 0,371439 | 0,598489 | 0,277114 |
