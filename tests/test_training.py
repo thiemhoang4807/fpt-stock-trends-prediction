@@ -64,52 +64,6 @@ def test_invalid_forecasts_are_rejected(values):
         restore_price([100.0], values)
 
 
-def test_predict_rejects_missing_latest_source(tmp_path):
-    dates = pd.bdate_range("2024-01-01", periods=100)
-    close = 50 + np.sin(np.arange(100) / 3)
-    prices = pd.DataFrame(
-        dict(
-            time=dates,
-            open=close - 0.1,
-            high=close + 0.4,
-            low=close - 0.5,
-            close=close,
-            volume=np.arange(100) + 1000,
-        )
-    )
-    input_path = tmp_path / "prices.csv"
-    prices.to_csv(input_path, index=False)
-    features = build_feature_table(prices)
-    supplement = pd.DataFrame({"date": features.date})
-    for column in MODEL_SUPPLEMENTAL_COLUMNS:
-        supplement[column] = 1.0
-    supplement.loc[supplement.index[-1], "usd_vnd_rate"] = np.nan
-    supplement_path = tmp_path / "supplement.csv"
-    supplement.to_csv(supplement_path, index=False)
-    model = Ridge().fit(
-        pd.DataFrame({"usd_vnd_rate": [1.0, 2.0]}), [0.001, 0.003]
-    )
-    joblib.dump(
-        dict(model=model, model_name="Ridge", feature_columns=["usd_vnd_rate"]),
-        tmp_path / "best_regressor.joblib",
-    )
-    with pytest.raises(ValueError, match="Latest session is missing"):
-        predict_latest(
-            input_path, tmp_path, tmp_path / "prediction.json", supplement_path
-        )
-    supplement.loc[supplement.index[-1], "usd_vnd_rate"] = 1
-    supplement.to_csv(supplement_path, index=False)
-    result = predict_latest(
-        input_path, tmp_path, tmp_path / "prediction.json", supplement_path
-    )
-    expected = model.predict(pd.DataFrame({"usd_vnd_rate": [1.0]}))[0]
-    assert result["predicted_next_log_return"] == pytest.approx(expected)
-    assert result["predicted_next_close"] == pytest.approx(
-        result["current_close"] * np.exp(expected)
-    )
-    assert not any("probability" in k or "direction" in k for k in result)
-
-
 def test_main_choice_depends_only_on_cv():
     cv = pd.DataFrame(
         dict(
@@ -119,11 +73,11 @@ def test_main_choice_depends_only_on_cv():
                 "arima",
                 "gru_20",
                 "gru_60",
-                "ridge_financial",
-                "xgboost_financial",
-                "gru_financial",
+                "ridge_market_macro",
+                "xgboost_market_macro",
+                "gru_market_macro",
                 "sarimax",
-                "xgboost_macro",
+                "xgboost_market_only",
             ],
             cv_mae_mean=[0.02, 0.04, 0.01, 0.06, 0.05, 0.04, 0.05, 0.03, 0.02, 0.001],
             test_mae=list(range(10)),
@@ -131,7 +85,7 @@ def test_main_choice_depends_only_on_cv():
     )
     main, selected = train.select_main_ids(cv)
     assert len(main) == 8 and "gru_60" in main and selected == "arima"
-    assert "xgboost_macro" not in main and "gru_20" not in main
+    assert "xgboost_market_only" not in main and "gru_20" not in main
     cv["test_mae"] = -cv.test_mae
     assert train.select_main_ids(cv) == (main, selected)
 
@@ -176,7 +130,7 @@ def test_published_metrics_reconstruct_from_each_prediction():
 
 def test_tables_artifacts_and_fixed_two_branch_design():
     groups = feature_groups()
-    assert list(map(len, groups.values())) == [32, 38, 42]
+    assert list(map(len, groups.values())) == [32, 36, 38]
     for name, count in [
         ("branch_comparison", 4),
         ("ablation", 3),
@@ -191,28 +145,28 @@ def test_tables_artifacts_and_fixed_two_branch_design():
     pairs = plan["branch_pairs"]
     assert list(pairs) == ["ridge", "xgboost", "gru", "arima"]
     for family in ("ridge", "xgboost", "gru"):
-        price, financial = pairs[family]
-        assert configurations[price] == configurations[financial]
-    assert configurations["xgboost_macro"] == configurations["xgboost_price"]
+        price, market_macro = pairs[family]
+        assert configurations[price] == configurations[market_macro]
+    assert configurations["xgboost_market_only"] == configurations["xgboost_price"]
     assert configurations["arima"]["order"] == configurations["sarimax"]["order"]
     manifest = json.loads((ROOT / "reports/evaluation_manifest.json").read_text())
     by_config = {row["config_id"]: row for row in manifest}
     for family in ("ridge", "xgboost", "gru"):
-        price, financial = pairs[family]
+        price, market_macro = pairs[family]
         assert by_config[price]["feature_columns"] == groups["price_32"]
-        assert by_config[financial]["feature_columns"] == groups["financial_42"]
+        assert by_config[market_macro]["feature_columns"] == groups["macro_38"]
     assert by_config["arima"]["feature_columns"] == []
     assert by_config["sarimax"]["feature_columns"] == MODEL_SUPPLEMENTAL_COLUMNS
     comparison = pd.read_csv(ROOT / "reports/branch_comparison.csv")
     assert comparison.comparison_family.tolist() == list(pairs)
     metrics = pd.read_csv(ROOT / "reports/all_test_metrics.csv").set_index("config_id")
     for row in comparison.itertuples():
-        assert [row.config_id_price, row.config_id_financial] == pairs[row.comparison_family]
-        for branch in ("price", "financial"):
+        assert [row.config_id_price, row.config_id_market_macro] == pairs[row.comparison_family]
+        for branch in ("price", "market_macro"):
             config = getattr(row, f"config_id_{branch}")
             for measure in ("mae", "rmse", "r2"):
                 assert getattr(row, f"{measure}_{branch}") == pytest.approx(metrics.loc[config, measure])
-        assert row.mae_delta_vnd == pytest.approx(1000 * (row.mae_financial - row.mae_price))
+        assert row.mae_delta_vnd == pytest.approx(1000 * (row.mae_market_macro - row.mae_price))
     assert {p.stem for p in (ROOT / "models/evaluation").glob("*.joblib")} == set(by_config)
     assert len(by_config) == 10
     assert not (ROOT / "models/best_classifier.joblib").exists()

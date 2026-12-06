@@ -55,7 +55,7 @@ RAW_PRICE_FEATURE_COLUMNS = [
 PRICE_ONLY_FEATURE_COLUMNS = FULL_OHLCV_FEATURE_COLUMNS + RAW_PRICE_FEATURE_COLUMNS
 
 
-def load_price_data(path: str | Path, end: str = RESEARCH_END_DATE) -> pd.DataFrame:
+def load_price_data(path: str | Path, end: str | None = RESEARCH_END_DATE) -> pd.DataFrame:
     """Load and validate daily OHLCV without filling values from the future."""
     data = pd.read_csv(path)
     data.columns = [str(column).strip().lower() for column in data.columns]
@@ -90,11 +90,12 @@ def load_price_data(path: str | Path, end: str = RESEARCH_END_DATE) -> pd.DataFr
     if (data["volume"] < 0).any():
         raise ValueError("Volume cannot be negative")
 
-    data = data.loc[data["time"].le(pd.Timestamp(end))]
+    if end is not None:
+        data = data.loc[data["time"].le(pd.Timestamp(end))]
     # The vendor includes two zero-volume rows during a confirmed HOSE closure.
     data = data.loc[~data.time.isin(pd.to_datetime(HOSE_CLOSURES))]
     if data.empty:
-        raise ValueError(f"No price observations on or before {end}")
+        raise ValueError("No price observations in the requested period")
     return data.sort_values("time").reset_index(drop=True)
 
 

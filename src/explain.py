@@ -107,7 +107,7 @@ def explain(
     xgb = {}
     for config, suffix, title in (
         ("xgboost_price", "", "XGBoost · Nhánh 1 · 32 biến · Test"),
-        ("xgboost_financial", "_financial", "XGBoost · Nhánh 2 · 42 biến · Test"),
+        ("xgboost_market_macro", "_market_macro", "XGBoost · Nhánh 2 · 38 biến · Test"),
     ):
         artifact = joblib.load(models_dir / "evaluation" / f"{config}.joblib")
         xgb[config] = artifact

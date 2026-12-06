@@ -20,8 +20,8 @@ EXPERIMENT_TITLES = {
 }
 FEATURE_LABELS = {
     "price_32": "32 biến FPT",
-    "macro_38": "38 biến (+ thị trường, vĩ mô)",
-    "financial_42": "42 biến (+ tài chính)",
+    "market_36": "36 biến (+ thị trường)",
+    "macro_38": "38 biến (+ CPI và GDP)",
 }
 FAMILY_LABELS = {
     "ridge": "Ridge",
@@ -31,7 +31,7 @@ FAMILY_LABELS = {
 }
 BRANCH_STYLES = {
     "price_only": ("Nhánh 1 (dữ liệu FPT)", "#0072b2", "--"),
-    "macro_fundamental": ("Nhánh 2 (thêm dữ liệu bổ trợ)", "#d55e00", "-"),
+    "market_macro": ("Nhánh 2 (thêm dữ liệu bổ trợ)", "#d55e00", "-"),
 }
 COLORS = ("#0072b2", "#68707d", "#d55e00")
 LINE_STYLES = ("--", "-.", "-")
@@ -97,7 +97,7 @@ def _benchmark_metrics(frame, figures_dir):
     fig.suptitle(EXPERIMENT_TITLES["main_benchmark"], weight="bold", fontsize=15)
     y = np.arange(len(FAMILY_LABELS))
     positions = dict(zip(FAMILY_LABELS, y))
-    offsets = {"price_only": -0.17, "macro_fundamental": 0.17}
+    offsets = {"price_only": -0.17, "market_macro": 0.17}
     for ax, (column, title) in zip(axes[:2], (("mae", "MAE"), ("rmse", "RMSE"))):
         for branch, (label, color, _) in BRANCH_STYLES.items():
             part = frame.loc[frame.branch.eq(branch)]
@@ -114,7 +114,7 @@ def _benchmark_metrics(frame, figures_dir):
         ax.set_xlim(0, frame[column].max() * 1.24)
 
     paired_mae = frame.pivot(index="comparison_family", columns="branch", values="mae")
-    delta = 1000 * (paired_mae["macro_fundamental"] - paired_mae["price_only"])
+    delta = 1000 * (paired_mae["market_macro"] - paired_mae["price_only"])
     bars = axes[2].barh(delta.index.map(positions), delta, height=0.4, color="#68707d")
     axes[2].bar_label(bars, fmt="%+.2f", padding=4, fontsize=8)
     axes[2].axvline(0, color=ACTUAL_COLOR, lw=0.8)
@@ -175,8 +175,8 @@ def _metric_chart(name, frame, figures_dir):
         labels = frame.feature_level.map(
             {
                 "price_32": "32 biến\nFPT",
-                "macro_38": "38 biến\n+ Thị trường, vĩ mô",
-                "financial_42": "42 biến\n+ Tài chính",
+                "market_36": "36 biến\n+ Thị trường",
+                "macro_38": "38 biến\n+ CPI và GDP",
             }
         )
     else:

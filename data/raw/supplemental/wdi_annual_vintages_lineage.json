@@ -1,0 +1,106 @@
+{
+  "provider": "World Bank",
+  "source_id": 57,
+  "country": "VNM",
+  "indicator_codes": {
+    "cpi_annual_inflation_pct": "FP.CPI.TOTL.ZG",
+    "gdp_usd": "NY.GDP.MKTP.CD"
+  },
+  "archive_documentation": "https://datatopics.worldbank.org/world-development-indicators/wdi-archives.html",
+  "availability_rule": "Each archived monthly vintage is usable on the first calendar day of the following month. Exact intramonth release timestamps were not assumed.",
+  "reference_year_rule": "Latest non-null elapsed calendar year in each series, independently. Query the previous four years. Do not use the vintage calendar year.",
+  "study_cutoff": "2025-09-30",
+  "archive_listing": {
+    "url": "https://api.worldbank.org/v2/sources/57/version?format=json&per_page=1000",
+    "response_sha256": "0beebc0f780a5a2178d51f481a6e883888bdc573f24fde31766b0bfcc1713242"
+  },
+  "archive_queries": [
+    {
+      "url": "https://api.worldbank.org/v2/sources/57/country/VNM/series/FP.CPI.TOTL.ZG;NY.GDP.MKTP.CD/time/yr2008;yr2009;yr2010;yr2011/version/201204;201205;201207;201209;201210;201212/data?format=json&per_page=500",
+      "response_sha256": "c67a924c44278e18f701344f3f8218a9a9a7a6815c3da0cc607315278300035d",
+      "observations": 48
+    },
+    {
+      "url": "https://api.worldbank.org/v2/sources/57/country/VNM/series/FP.CPI.TOTL.ZG;NY.GDP.MKTP.CD/time/yr2009;yr2010;yr2011;yr2012/version/201304;201307;201310;201312/data?format=json&per_page=500",
+      "response_sha256": "e73d1cb1948c26efa2c7fad530e44e479401da4994c07ea30c08267fae5723ab",
+      "observations": 32
+    },
+    {
+      "url": "https://api.worldbank.org/v2/sources/57/country/VNM/series/FP.CPI.TOTL.ZG;NY.GDP.MKTP.CD/time/yr2010;yr2011;yr2012;yr2013/version/201404;201405;201407;201409;201411;201412/data?format=json&per_page=500",
+      "response_sha256": "47cc8ea36b1615bdd8290d3efe8bb77bf3841dd7f25727cb84ebcc0bf4656711",
+      "observations": 48
+    },
+    {
+      "url": "https://api.worldbank.org/v2/sources/57/country/VNM/series/FP.CPI.TOTL.ZG;NY.GDP.MKTP.CD/time/yr2011;yr2012;yr2013;yr2014/version/201501;201503;201504;201507;201509;201510;201512/data?format=json&per_page=500",
+      "response_sha256": "c5cbd117e8f8587911cba85349ff92091a57eb3cfcdbebdb01ea7d0da6d66f49",
+      "observations": 56
+    },
+    {
+      "url": "https://api.worldbank.org/v2/sources/57/country/VNM/series/FP.CPI.TOTL.ZG;NY.GDP.MKTP.CD/time/yr2012;yr2013;yr2014;yr2015/version/201602;201604;201606;201607;201608;201610;201611;201612/data?format=json&per_page=500",
+      "response_sha256": "e148fe72f7db0a29877d5c75f001a996c3008188d0e61932057bfc22e56a235a",
+      "observations": 64
+    },
+    {
+      "url": "https://api.worldbank.org/v2/sources/57/country/VNM/series/FP.CPI.TOTL.ZG;NY.GDP.MKTP.CD/time/yr2013;yr2014;yr2015;yr2016/version/201703;201704;201705;201706;201707;201708;201709;201710;201711;201712/data?format=json&per_page=500",
+      "response_sha256": "27bcfc0a32f16cea800c022f23b6650ad76a430cee076084cb4e338347cbdee0",
+      "observations": 80
+    },
+    {
+      "url": "https://api.worldbank.org/v2/sources/57/country/VNM/series/FP.CPI.TOTL.ZG;NY.GDP.MKTP.CD/time/yr2014;yr2015;yr2016;yr2017/version/201802;201804;201805;201806;201807;201808;201809;201810;201811/data?format=json&per_page=500",
+      "response_sha256": "c8c7ffd84825dd964d424121fe7df293cf1cb0a42d7ce13bac7068b479d81a87",
+      "observations": 72
+    },
+    {
+      "url": "https://api.worldbank.org/v2/sources/57/country/VNM/series/FP.CPI.TOTL.ZG;NY.GDP.MKTP.CD/time/yr2015;yr2016;yr2017;yr2018/version/201901;201903;201904;201906;201909;201910;201912/data?format=json&per_page=500",
+      "response_sha256": "6910b7f984a4ae6cbf1230cb0010eeb3f2b73403597b5e650ed093809e2fc15c",
+      "observations": 56
+    },
+    {
+      "url": "https://api.worldbank.org/v2/sources/57/country/VNM/series/FP.CPI.TOTL.ZG;NY.GDP.MKTP.CD/time/yr2016;yr2017;yr2018;yr2019/version/202002;202003;202004;202005;202007;202008;202009;202010;202012/data?format=json&per_page=500",
+      "response_sha256": "74a74042fccd74b6500149fd4ba1c288290b472f15af2db9516d4c50bec06083",
+      "observations": 72
+    },
+    {
+      "url": "https://api.worldbank.org/v2/sources/57/country/VNM/series/FP.CPI.TOTL.ZG;NY.GDP.MKTP.CD/time/yr2017;yr2018;yr2019;yr2020/version/202102;202103;202104;202105;202107;202109;202111;202112/data?format=json&per_page=500",
+      "response_sha256": "624410acff931cf1dbff793312c676de013526667e2de170b84d8802f072607c",
+      "observations": 64
+    },
+    {
+      "url": "https://api.worldbank.org/v2/sources/57/country/VNM/series/FP.CPI.TOTL.ZG;NY.GDP.MKTP.CD/time/yr2018;yr2019;yr2020;yr2021/version/202202;202204;202207;202209;202212/data?format=json&per_page=500",
+      "response_sha256": "f47ef693463af80d6c2fd0858f12ee2e9aceb4c543b42c2763a23c8bcd8bdbe6",
+      "observations": 40
+    },
+    {
+      "url": "https://api.worldbank.org/v2/sources/57/country/VNM/series/FP.CPI.TOTL.ZG;NY.GDP.MKTP.CD/time/yr2019;yr2020;yr2021;yr2022/version/202303;202305;202307;202309;202310;202312/data?format=json&per_page=500",
+      "response_sha256": "369c1c924c6e5e00435740b1b50e2035b826b3e8101ffed8ca9d57e0d590853a",
+      "observations": 48
+    },
+    {
+      "url": "https://api.worldbank.org/v2/sources/57/country/VNM/series/FP.CPI.TOTL.ZG;NY.GDP.MKTP.CD/time/yr2020;yr2021;yr2022;yr2023/version/202403;202405;202407;202409;202410;202411;202412/data?format=json&per_page=500",
+      "response_sha256": "fce4b28d6904a6a06261709b3f9b36c87c74d16a9fe1c4ed480b6590c9bafa93",
+      "observations": 56
+    },
+    {
+      "url": "https://api.worldbank.org/v2/sources/57/country/VNM/series/FP.CPI.TOTL.ZG;NY.GDP.MKTP.CD/time/yr2021;yr2022;yr2023;yr2024/version/202501;202503;202504;202506;202507/data?format=json&per_page=500",
+      "response_sha256": "967078ae979f87f32ef7a8d166f527c80fdfc7c13bcdbe9595188c205a9ea232",
+      "observations": 40
+    }
+  ],
+  "archived_reference_year_regressions": [
+    {
+      "vintage": "201712",
+      "previous_cpi_year": 2016,
+      "cpi_year": 2015,
+      "previous_gdp_year": 2016,
+      "gdp_year": 2016
+    }
+  ],
+  "output": {
+    "filename": "wdi_annual_vintages.csv",
+    "sha256_utf8_lf": "73e35a377c7d6ac4129b64d8c3c28c26857f7ecc237d3d8136cc2ed2b4d973cb",
+    "rows": 97,
+    "first_vintage": "201204",
+    "last_vintage": "202507"
+  },
+  "archive_revision_scope": "Monthly public archive observations are frozen in the committed CSV. The response digests cover the online JSON, which includes a service-level metadata timestamp."
+}

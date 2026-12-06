@@ -20,7 +20,7 @@ Ký hiệu dùng xuyên suốt:
 | `std` | Mức độ các số phân tán quanh trung bình | Độ lệch chuẩn |
 | `ln` và `exp` | Logarit tự nhiên và phép tính ngược của nó | `ln(1.01)` khoảng 0.00995; `exp(0.00995)` khoảng 1.01 |
 
-**Đặc trưng** là thông tin đưa vào mô hình. **Mục tiêu/nhãn** là đáp án muốn mô hình học cách dự đoán. `next_close`, `next_return`, `next_log_return` và `target_date` nằm trong bảng để học mục tiêu, chấm kết quả hoặc quản lý ngày. Các cột đầu vào được khai báo riêng cho hai nhánh 32 và 42 biến cùng cấu hình phụ 38 biến.
+**Đặc trưng** là thông tin đưa vào mô hình. **Mục tiêu/nhãn** là đáp án muốn mô hình học cách dự đoán. `next_close`, `next_return`, `next_log_return` và `target_date` nằm trong bảng để học mục tiêu, chấm kết quả hoặc quản lý ngày. Các cột đầu vào được khai báo riêng cho hai nhánh 32 và 38 biến cùng cấu hình phụ 36 biến.
 
 ## 2. EDA: xem dữ liệu để trả lời câu hỏi nào?
 
@@ -341,15 +341,15 @@ Các nguồn bổ trợ không có cùng độ dài với giá FPT. Sau khi căn
 
 `prepare.py` yêu cầu:
 
-1. Đủ **42 đầu vào** tại mỗi hàng trong cửa sổ lịch sử cần dùng.
+1. Đủ **38 đầu vào** tại mỗi hàng trong cửa sổ lịch sử cần dùng, với ngày ngữ cảnh bắt đầu cố định là 15/05/2013.
 2. Có **60 phiên giao dịch liên tiếp** thỏa điều kiện đó, để GRU 20 và GRU 60 cũng so công bằng.
 3. Giữ `session_index`, tức vị trí của phiên trong chuỗi gốc, để kiểm tra thật sự liên tiếp. Xóa một hàng thiếu không được làm hai ngày vốn cách nhau một phiên biến thành hai hàng liền ngày giả.
 
-Kết quả là **3.032 hàng**, ngày đầu vào từ 06/08/2013 đến 30/09/2025; **3.031 nhãn** có ngày mục tiêu từ 07/08/2013 đến 30/09/2025. Sự thu hẹp này đến từ **độ phủ thực tế + ngày hiệu lực + yêu cầu cửa sổ 60 phiên**, trong khi kho giá bắt đầu vào năm 2007.
+Kết quả là **3.032 hàng**, ngày đầu vào từ 06/08/2013 đến 30/09/2025. Có **3.031 nhãn** với ngày mục tiêu từ 07/08/2013 đến 30/09/2025. Mốc bắt đầu ngữ cảnh là một phần thiết kế so sánh để giữ cùng mẫu khi thay nguồn bổ trợ. Sau mốc này, pipeline yêu cầu đủ biến và cửa sổ 60 phiên.
 
-Ridge, XGBoost và GRU ở Nhánh 1 có thể nhận đầu vào từ giá sớm hơn. Thí nghiệm vẫn lấy đúng cùng ngày cho cả hai nhánh, để đo sự thay đổi khi thêm 10 biến tại cùng mốc dự báo. Có 2.576 ngày mục tiêu trong Train và 455 ngày mục tiêu trong Test. [Bảng đối sánh hai nhánh](../reports/branch_comparison.csv)
+Ridge, XGBoost và GRU ở Nhánh 1 có thể nhận đầu vào từ giá sớm hơn. Thí nghiệm lấy cùng ngày cho cả hai nhánh để đo sự thay đổi khi thêm sáu biến tại cùng mốc dự báo. Có 2.576 ngày mục tiêu trong Train và 455 ngày mục tiêu trong Test. [Bảng đối sánh hai nhánh](../reports/branch_comparison.csv)
 
-Dữ liệu bổ trợ được chọn bằng cách tìm bản ghi gần nhất đã có hiệu lực trước/ngay ngày đầu vào, đồng thời kiểm tra nó có quá cũ không. Không nội suy một đường đi qua báo cáo quý tương lai để lấp các ngày của quý hiện tại. [Hướng dẫn dữ liệu](../data/README.md) trình bày riêng độ trễ, giới hạn tuổi và số hàng thiếu của từng biến.
+Dữ liệu bổ trợ được chọn bằng cách tìm bản ghi gần nhất đã có hiệu lực trước hoặc ngay ngày đầu vào, đồng thời kiểm tra tuổi dữ liệu. CPI và GDP dùng giá trị của niên độ đã kết thúc trong bản WDI lưu theo tháng. Bản lưu chỉ có hiệu lực từ ngày đầu tháng tiếp theo. [Độ trễ, giới hạn tuổi và độ phủ](../data/README.md)
 
 ### 6.3. Chuẩn hóa để các thang đo không lấn át nhau
 
@@ -396,7 +396,7 @@ Khi mô hình đưa ra một dự báo log return `r_hat`, phần quy đổi s�
 
 ## 8. Cách đọc và chạy để tự kiểm tra
 
-**Kiểm tra mất cả hàng.** `isna()` chỉ thấy ô trống trong các hàng hiện có. `python src/audit_data_quality.py` còn đối chiếu danh sách ngày và quý. Sau khi bổ sung 33 phiên và hiệu chỉnh 16 mức giá VN-Index bằng CafeF, lịch ghép còn một ngày lệch trước năm 2013, ngày 23/07/2007. Trong phạm vi nghiên cứu, mọi phiên FPT đều có quan sát VN-Index tương ứng. Tệp tài chính có 52 hàng quý, với 22 quý thiếu trước năm 2013 và 50 quý liên tục từ quý I/2013 đến quý II/2025. [Kết quả kiểm toán](../reports/data_quality_review.json)
+**Kiểm tra mất cả hàng.** `isna()` chỉ thấy ô trống trong các hàng hiện có. `python src/audit_data_quality.py` còn đối chiếu danh sách ngày. Sau khi bổ sung 33 phiên và hiệu chỉnh 16 mức giá VN-Index bằng CafeF, lịch ghép còn một ngày lệch trước năm 2013, ngày 23/07/2007. Trong phạm vi nghiên cứu, mọi phiên FPT đều có quan sát VN-Index tương ứng. Kiểm toán ghi cả độ phủ các bản WDI và thống kê nguồn tài chính lưu để đối chiếu. [Kết quả kiểm toán](../reports/data_quality_review.json)
 
 Đọc [hướng dẫn kiểm tra và bổ sung](HUONG_DAN_KIEM_TRA_VA_BO_SUNG_DU_LIEU.md) trước khi thay snapshot: chọn đúng chuỗi, đơn vị, ngày công bố, so phần giao nhau và giải trình xung đột. Không tự tạo số để làm cho một biểu đồ trông liên tục.
 

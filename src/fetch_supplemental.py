@@ -19,32 +19,31 @@ RAW_DIR = ROOT / "data" / "raw" / "supplemental"
 PRICE_PATH = ROOT / "data" / "raw" / "fpt" / "fpt_historical_price.csv"
 DEFAULT_OUTPUT = ROOT / "data" / "processed" / "fpt_multisource_features.csv"
 DEFAULT_END = "2025-09-30"
+STUDY_CONTEXT_START = "2013-05-15"
 MARKET_CANDIDATE_DIR = ROOT / "tmp" / "market_candidate"
+WDI_VINTAGES_FILE = "wdi_annual_vintages.csv"
+WDI_LINEAGE_FILE = "wdi_annual_vintages_lineage.json"
 
-# Every declared field is required for the common two-branch comparison.
-MODEL_SUPPLEMENTAL_COLUMNS = [
+MARKET_FEATURE_COLUMNS = [
     "vnindex_return_1d",
     "vnindex_volatility_20d",
     "usd_vnd_rate",
     "gold_vnd_per_ounce",
-    "cpi_annual_inflation_pct",
-    "gdp_usd",
+]
+WDI_COLUMNS = ["cpi_annual_inflation_pct", "gdp_usd"]
+MODEL_SUPPLEMENTAL_COLUMNS = MARKET_FEATURE_COLUMNS + WDI_COLUMNS
+# Financial exports are retained for source audit and are outside the model inputs.
+FUNDAMENTAL_COLUMNS = [
     "fpt_net_revenue_vnd",
     "fpt_gross_profit_vnd",
     "fpt_ebit_vnd",
     "fpt_parent_net_profit_vnd",
 ]
-
-MARKET_MACRO_COLUMNS = MODEL_SUPPLEMENTAL_COLUMNS[:6]
-FUNDAMENTAL_COLUMNS = MODEL_SUPPLEMENTAL_COLUMNS[6:]
-MARKET_COLUMNS = MARKET_MACRO_COLUMNS[:2]
+MARKET_COLUMNS = MARKET_FEATURE_COLUMNS[:2]
 # Each entry specifies the input columns, publication delay and maximum age.
 ALIGNED_SOURCES = {
     "usd_vnd_daily.csv": ("usd_vnd", ["usd_vnd_rate"], 1, 10),
     "gold_xauusd_study.csv": ("gold", ["gold_usd_per_ounce"], 1, 10),
-    "vietnam_cpi_annual.csv": ("cpi", ["cpi_annual_inflation_pct"], 180, 550),
-    "vietnam_gdp_annual.csv": ("gdp", ["gdp_usd"], 180, 550),
-    "fpt_fundamentals_quarterly.csv": ("fundamentals", FUNDAMENTAL_COLUMNS, 45, 150),
 }
 VNINDEX_API = "https://api.dnse.com.vn/chart-api/v2/ohlcs/index"
 
@@ -390,6 +389,48 @@ def load_market_closes(raw_dir: Path = RAW_DIR) -> pd.DataFrame:
     return market.sort_values("time").reset_index(drop=True)
 
 
+def align_wdi_vintages(trading_dates: pd.Series, vintage_path: Path) -> pd.DataFrame:
+    """Use the latest archived release, with a conservative next-month boundary."""
+    vintages = pd.read_csv(vintage_path, dtype={"vintage": str})
+    years = ["cpi_year", "gdp_year"]
+    fields = ["vintage", "available_date", *years, *WDI_COLUMNS]
+    if vintages.empty or not set(fields).issubset(vintages):
+        raise ValueError("WDI vintage snapshots must include both indicators and release metadata")
+    vintages = vintages[fields].copy()
+    releases = pd.to_datetime(vintages["vintage"], format="%Y%m", errors="coerce")
+    effective = pd.to_datetime(vintages["available_date"], format="%Y-%m-%d", errors="coerce")
+    if (
+        not vintages["vintage"].str.fullmatch(r"\d{6}").fillna(False).all()
+        or releases.isna().any()
+        or releases.duplicated().any()
+        or not effective.eq(releases + pd.offsets.MonthBegin()).all()
+    ):
+        raise ValueError("WDI vintage availability must be the first day after its archive month")
+    numeric = vintages[[*years, *WDI_COLUMNS]].apply(pd.to_numeric, errors="coerce")
+    if (
+        not np.isfinite(numeric.to_numpy(dtype=float)).all()
+        or not numeric[years].mod(1).eq(0).all().all()
+        or not numeric[years].lt(releases.dt.year, axis=0).all().all()
+        or numeric["gdp_usd"].le(0).any()
+    ):
+        raise ValueError("WDI vintage values must be finite observations for completed years")
+    vintages[[*years, *WDI_COLUMNS]] = numeric
+    vintages["available_date"] = effective
+    return pd.merge_asof(
+        pd.DataFrame({"date": pd.to_datetime(trading_dates)}).sort_values("date"),
+        vintages.sort_values("available_date"),
+        left_on="date",
+        right_on="available_date",
+        direction="backward",
+        tolerance=pd.Timedelta(days=550),
+    ).drop(columns="date").rename(columns={
+        "vintage": "wdi_vintage",
+        "available_date": "wdi_available_date",
+        "cpi_year": "wdi_cpi_year",
+        "gdp_year": "wdi_gdp_year",
+    })
+
+
 def prepare_multisource_features(
     price_data: pd.DataFrame, raw_dir: Path = RAW_DIR, end: str = DEFAULT_END
 ) -> tuple[pd.DataFrame, dict]:
@@ -428,8 +469,6 @@ def prepare_multisource_features(
             source_audit[group] = {"status": "missing", "file": filename}
             continue
         raw = pd.read_csv(path)
-        if group in {"cpi", "gdp"}:
-            raw = raw.rename(columns={"period_end": "time"})
         selected = [column for column in columns if column in raw.columns]
         if raw.empty or "time" not in raw.columns or not selected:
             source_audit[group] = {
@@ -440,6 +479,14 @@ def prepare_multisource_features(
             continue
         for column in selected:
             raw[column] = pd.to_numeric(raw[column], errors="coerce")
+        dates = pd.to_datetime(raw["time"], errors="coerce")
+        if (
+            dates.isna().any()
+            or dates.duplicated().any()
+            or not np.isfinite(raw[selected].to_numpy(dtype=float)).all()
+            or raw[selected].le(0).any().any()
+        ):
+            raise ValueError(f"Invalid observations in {filename}")
         aligned = release_aware_asof(
             data["date"],
             raw,
@@ -469,6 +516,22 @@ def prepare_multisource_features(
         }
     if {"gold_usd_per_ounce", "usd_vnd_rate"}.issubset(data.columns):
         data["gold_vnd_per_ounce"] = data["gold_usd_per_ounce"] * data["usd_vnd_rate"]
+    vintage_path = raw_dir / WDI_VINTAGES_FILE
+    if vintage_path.is_file():
+        wdi = align_wdi_vintages(data.date, vintage_path)
+        data = pd.concat([data, wdi], axis=1)
+        vintage_months = data.wdi_vintage.dropna()
+        source_audit["wdi"] = {
+            "file": WDI_VINTAGES_FILE,
+            "provider": "World Bank WDI Archives, source 57",
+            "availability": "First day following the archived vintage month",
+            "maximum_age_calendar_days": 550,
+            "used_archive_months": vintage_months.nunique(),
+            "first_archive_month": vintage_months.min() if not vintage_months.empty else None,
+            "last_archive_month": vintage_months.max() if not vintage_months.empty else None,
+        }
+    else:
+        source_audit["wdi"] = {"status": "missing", "file": WDI_VINTAGES_FILE}
     audit = {
         "cutoff_date": end,
         "rows": int(len(data)),
@@ -476,14 +539,10 @@ def prepare_multisource_features(
         "date_end": str(data["date"].max().date()) if len(data) else None,
         "no_backfill": True,
         "alignment": "backward as-of join; each value appears only after its availability date",
-        "release_delays_calendar_days": {
-            "daily_market_fx_gold": 1,
-            "annual_cpi_after_period_end": 180,
-            "annual_gdp_after_period_end": 180,
-            "quarterly_fundamentals_after_period_end": 45,
-        },
+        "release_delays_calendar_days": {"daily_market_fx_gold": 1},
+        "excluded_from_models": ["Unverified FPT filing history", "Latest-vintage CPI and GDP exports"],
         "model_supplemental_columns": MODEL_SUPPLEMENTAL_COLUMNS,
-        "point_in_time_limitations": "Financial +45d and annual CPI/GDP +180d are assumed availability dates; historical revision vintages are unavailable.",
+        "point_in_time_limitations": "WDI uses archived releases. Daily market prices use a date-only lag; intraday publication times and historical vendor revisions are not certified.",
         "source_audit": source_audit,
     }
     return data, audit
@@ -502,16 +561,23 @@ def run_from_cache(
             raw_dir, end
         )
         archive_audit["normalized_raw_sources"] = normalize_source_snapshots(raw_dir, end)
-    filenames = ["vnindex_source.csv", *ALIGNED_SOURCES]
+    filenames = ["vnindex_source.csv", *ALIGNED_SOURCES, WDI_VINTAGES_FILE]
     absent = [name for name in filenames if not (raw_dir / name).is_file()]
     if absent:
         raise FileNotFoundError(f"Missing study input snapshots: {absent}")
+    wdi_lineage = raw_dir / WDI_LINEAGE_FILE
+    if wdi_lineage.is_file():
+        expected_hash = json.loads(wdi_lineage.read_text(encoding="utf-8"))["output"]["sha256_utf8_lf"]
+        content = (raw_dir / WDI_VINTAGES_FILE).read_bytes().replace(b"\r\n", b"\n")
+        if hashlib.sha256(content).hexdigest() != expected_hash:
+            raise ValueError("WDI CSV does not match the archived snapshot in its lineage")
     filenames.extend(
         name
         for name in (
             "vnindex_close_corrections.csv",
             "vnindex_lineage.json",
             "study_2013_lineage.json",
+            WDI_LINEAGE_FILE,
         )
         if (raw_dir / name).is_file()
     )
@@ -528,18 +594,14 @@ def run_from_cache(
     missing_columns = sorted(set(MODEL_SUPPLEMENTAL_COLUMNS) - set(aligned.columns))
     if missing_columns:
         raise ValueError(f"Missing study features: {missing_columns}")
-    # Report Q1/2013 first becomes eligible on 15 May under the stated lag.
-    first_report_available = (
-        pd.Timestamp(STUDY_START) + pd.offsets.QuarterEnd() + pd.Timedelta(days=45)
-    )
     missing = (
-        aligned.loc[aligned.date.ge(first_report_available), MODEL_SUPPLEMENTAL_COLUMNS]
+        aligned.loc[aligned.date.ge(STUDY_CONTEXT_START), MODEL_SUPPLEMENTAL_COLUMNS]
         .isna()
         .sum()
     )
     if missing.any():
         raise ValueError(
-            f"Missing study values after the first quarterly report: {missing[missing.gt(0)].to_dict()}"
+            f"Missing study values in the fixed comparison period: {missing[missing.gt(0)].to_dict()}"
         )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     aligned.to_csv(
@@ -553,7 +615,7 @@ def run_from_cache(
             "sha256": hashlib.sha256(content).hexdigest(),
             "bytes": len(content),
         }
-    audit["study_start"] = STUDY_START
+    audit["study_context_start"] = STUDY_CONTEXT_START
     audit["output_file"] = (
         output_path.relative_to(ROOT).as_posix()
         if output_path.is_relative_to(ROOT)
@@ -576,7 +638,7 @@ def main() -> None:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(
-        description="Align frozen market, macroeconomic and FPT financial snapshots by availability date."
+        description="Align frozen market data and archived World Bank releases by availability date."
     )
     parser.add_argument("--raw-dir", type=Path, default=RAW_DIR)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)

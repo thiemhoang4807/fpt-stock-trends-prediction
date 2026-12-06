@@ -48,7 +48,7 @@ def _draw_pipeline_overview(output_path: Path) -> None:
         ),
         (
             0.74, 0.62,
-            "NHÁNH 2 · 42 BIẾN\nThêm 6 biến thị trường, vĩ mô + 4 biến tài chính FPT\nRidge · XGBoost · GRU · SARIMAX¹",
+            "NHÁNH 2 · 38 BIẾN\nThêm 4 biến thị trường và CPI, GDP theo bản WDI lưu trữ\nRidge · XGBoost · GRU · SARIMAX¹",
             "#FCE9D8",
         ),
         (0.50, 0.34, "2.576 mẫu Train · chọn theo MAE qua 5 lượt CV\n455 mẫu Test · so sánh hai nhánh cùng phiên", "#E4F1E5"),
@@ -84,7 +84,7 @@ def _draw_pipeline_overview(output_path: Path) -> None:
             arrowprops=dict(arrowstyle="->", lw=1.5, color="#46637F"),
         )
     ax.text(
-        0.50, 0.01, "¹ ARIMA dùng chuỗi lợi nhuận FPT. SARIMAX thêm 10 biến ngoại sinh.",
+        0.50, 0.01, "¹ ARIMA dùng chuỗi lợi nhuận FPT. SARIMAX thêm 6 biến ngoại sinh.",
         ha="center", va="bottom", color="#424C59", fontsize=10, transform=ax.transAxes,
     )
     fig.savefig(output_path, dpi=200)

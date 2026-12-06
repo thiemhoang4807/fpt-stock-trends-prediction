@@ -2,11 +2,19 @@
 
 ## Mục tiêu và trạng thái hiện tại
 
-Nhánh `cs114-price-forecast` dự báo giá đóng cửa FPT ở phiên kế tiếp bằng `next_log_return`, với mốc dữ liệu 30/09/2025. Bảng chính đối sánh Nhánh 1 (32 biến FPT) với Nhánh 2 (42 biến) qua bốn cặp Ridge, XGBoost, GRU và ARIMA/SARIMAX. Chọn mô hình theo MAE giá trung bình qua 5 lượt CV trên Train. Trên Test, báo MAE, RMSE, R² và chênh lệch MAE giữa hai nhánh.
+Nhánh `cs114-price-forecast` dự báo giá đóng cửa FPT ở phiên kế tiếp bằng `next_log_return`, với mốc dữ liệu 30/09/2025. Bảng chính đối sánh Nhánh 1 (32 biến FPT) với Nhánh 2 (38 biến gồm FPT, thị trường và CPI/GDP theo bản lưu lịch sử) qua bốn cặp Ridge, XGBoost, GRU và ARIMA/SARIMAX. Chọn mô hình theo MAE giá trung bình qua 5 lượt CV trên Train. Trên Test, báo MAE, RMSE, R² của giá và chênh lệch MAE. Phụ lục có thêm độ đo log return và phân tích theo fold, quý.
 
 **Quy ước từ người dùng ngày 19/11/2026:** Từ các đợt cập nhật sau, không chỉnh docs/PROPOSAL.md, docs/cs114_proposal.tex hoặc docs/cs114_proposal.pdf vì đã nộp giảng viên; chỉ chỉnh các file khác. Bản Proposal của đợt rút gọn này đã hoàn tất trước chỉ dẫn mới và được giữ nguyên.
 
 ## Checklist theo giai đoạn
+
+### Sửa các phát hiện kiểm toán — 06/12/2026
+
+- [x] Xác nhận điểm bắt đầu `f0d5a48` trên nhánh `cs114-price-forecast` và đối chiếu bằng chứng từ các bản sao kiểm toán.
+- [x] Dùng 97 bản lưu WDI cho CPI/GDP. Kiểm tra SHA-256, niên độ và ngày khả dụng. Giữ báo cáo quý FPT để đối chiếu nguồn vì lịch công bố và phiên bản chưa đủ bằng chứng cho toàn bộ giai đoạn.
+- [x] Sửa lệnh dự báo với kiểm tra mốc fit, snapshot, thang giá điều chỉnh, lịch phiên, dữ liệu thiếu và biên OHLC. Snapshot chạy từ 30/09 đến 01/10/2025. Kiểm tra thêm ngày thử với lịch được khai báo.
+- [x] Chạy lại dữ liệu, huấn luyện, dự báo và phân tích. Giữ đúng 2.576 Train, 455 Test và 65 lượt fit CV hội tụ. Các ΔMAE mới là +28,72, +5,83, +24,68 và +51,45 đồng/cổ phiếu theo thứ tự bảng.
+- [x] Kiểm tra 80 bài pytest, 10 notebook, tái tạo 4.550 dự báo và đối chiếu đường giá, bảng điểm trên slide. Hai phép thử cắt nguồn và sửa tương lai đạt cho 10 cấu hình ở hai mốc 02/04 và 30/06/2025. Bộ Proposal nộp giảng viên trùng bản trước.
 
 ### Tập trung vào bốn cặp dự báo giá — 05/12/2026
 

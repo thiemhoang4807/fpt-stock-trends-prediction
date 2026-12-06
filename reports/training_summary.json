@@ -7,26 +7,26 @@
   },
   "main_model_ids": [
     "ridge",
-    "ridge_financial",
+    "ridge_market_macro",
     "xgboost_price",
-    "xgboost_financial",
+    "xgboost_market_macro",
     "gru_20",
-    "gru_financial",
+    "gru_market_macro",
     "arima",
     "sarimax"
   ],
   "branch_pairs": {
     "ridge": [
       "ridge",
-      "ridge_financial"
+      "ridge_market_macro"
     ],
     "xgboost": [
       "xgboost_price",
-      "xgboost_financial"
+      "xgboost_market_macro"
     ],
     "gru": [
       "gru_20",
-      "gru_financial"
+      "gru_market_macro"
     ],
     "arima": [
       "arima",

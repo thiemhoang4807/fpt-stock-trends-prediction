@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from fetch_supplemental import (
     _period_end,
     _quarterly_fundamentals,
+    align_wdi_vintages,
     prepare_multisource_features,
     release_aware_asof,
 )
@@ -26,12 +27,25 @@ from prepare import (
 from fetch_supplemental import MODEL_SUPPLEMENTAL_COLUMNS
 
 
-def test_quarterly_period_is_made_available_only_after_publication_lag():
-    dates = pd.to_datetime(["2026-08-10", "2026-08-14", "2026-08-17", "2026-09-30"])
-    raw = pd.DataFrame({"time": ["2026-06-30"], "gdp": [8.2]})
-    aligned = release_aware_asof(dates, raw, delay_days=45, value_columns=["gdp"])
-    assert aligned["gdp"].isna().tolist() == [True, False, False, False]
-    assert aligned.loc[2, "gdp"] == 8.2
+def test_wdi_revision_is_available_only_after_archived_month(tmp_path):
+    path = tmp_path / "vintages.csv"
+    vintage = pd.DataFrame({
+        "vintage": ["202506", "202507"],
+        "available_date": ["2025-07-01", "2025-08-01"],
+        "cpi_year": [2024, 2024],
+        "cpi_annual_inflation_pct": [3.5, 3.6],
+        "gdp_year": [2023, 2024],
+        "gdp_usd": [430e9, 476e9],
+    })
+    vintage.to_csv(path, index=False)
+    dates = pd.Series(pd.to_datetime(["2025-06-30", "2025-07-01", "2025-07-31", "2025-08-01"]))
+    aligned = align_wdi_vintages(dates, path)
+    assert pd.isna(aligned.gdp_usd.iloc[0])
+    assert aligned.gdp_usd.iloc[1:].tolist() == [430e9, 430e9, 476e9]
+    vintage.loc[1, "available_date"] = "2025-07-15"
+    vintage.to_csv(path, index=False)
+    with pytest.raises(ValueError, match="first day"):
+        align_wdi_vintages(dates, path)
 
 
 def test_release_alignment_never_backfills_before_first_available_observation():
@@ -136,13 +150,13 @@ def test_committed_sources_have_correct_ebit_and_same_two_branch_cohort():
         root / "data/raw/fpt/fpt_historical_price.csv"
     )
     assert len(branches[BRANCH_PRICE]) == 32
-    assert len(branches[BRANCH_MACRO]) == 42
+    assert len(branches[BRANCH_MACRO]) == 38
     assert common.target_date.min() == pd.Timestamp("2013-08-07")
     assert common.session_index.diff().dropna().eq(1).all()
     assert pd.Timestamp("2018-01-23") not in set(base.date)
     assert pd.Timestamp("2018-01-24") not in set(base.date)
     assert "cpi_annual_inflation_pct" in branches[BRANCH_MACRO]
-    assert "fpt_shares_outstanding" not in branches[BRANCH_MACRO]
+    assert not any(name.startswith("fpt_") for name in branches[BRANCH_MACRO])
     assert set(MODEL_SUPPLEMENTAL_COLUMNS).issubset(branches[BRANCH_MACRO])
     assert common[branches[BRANCH_MACRO]].notna().all().all()
     assert common["target_date"].dropna().max() == pd.Timestamp("2025-09-30")
@@ -181,9 +195,14 @@ def test_missing_input_in_study_window_stops_training_preparation(tmp_path):
 
 
 def test_offline_reproduction_reads_only_active_study_snapshots(tmp_path):
-    from fetch_supplemental import ALIGNED_SOURCES, DEFAULT_OUTPUT, RAW_DIR, run_from_cache
+    from fetch_supplemental import (
+        ALIGNED_SOURCES, DEFAULT_OUTPUT, RAW_DIR, WDI_LINEAGE_FILE, WDI_VINTAGES_FILE, run_from_cache,
+    )
 
-    files = ["vnindex_source.csv", "vnindex_close_corrections.csv", *ALIGNED_SOURCES]
+    files = [
+        "vnindex_source.csv", "vnindex_close_corrections.csv", *ALIGNED_SOURCES,
+        WDI_VINTAGES_FILE, WDI_LINEAGE_FILE,
+    ]
     for name in files:
         copyfile(RAW_DIR / name, tmp_path / name)
     before = {name: (tmp_path / name).read_bytes() for name in files}
@@ -197,6 +216,10 @@ def test_offline_reproduction_reads_only_active_study_snapshots(tmp_path):
     assert {path.name for path in tmp_path.iterdir()} == {
         *files, "aligned.csv", "aligned.audit.json"
     }
+    vintage_path = tmp_path / WDI_VINTAGES_FILE
+    vintage_path.write_bytes(before[WDI_VINTAGES_FILE] + b"\n")
+    with pytest.raises(ValueError, match="does not match the archived snapshot"):
+        run_from_cache(tmp_path, output)
 
 
 def test_market_download_defaults_to_candidate_dir(monkeypatch):

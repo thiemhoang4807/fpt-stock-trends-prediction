@@ -1,6 +1,6 @@
 # Cẩm nang hiểu và thuyết trình dự án FPT
 
-Mỗi mô hình trả về **giá đóng cửa FPT cho phiên giao dịch kế tiếp**. Ở bên trong, mô hình học biến động tương đối dưới dạng log return rồi quy đổi về giá. Thí nghiệm kiểm tra dữ liệu thị trường, vĩ mô và tài chính quý có giúp giảm sai số giá so với chỉ dùng dữ liệu FPT hay không.
+Mỗi mô hình trả về **giá đóng cửa FPT cho phiên giao dịch kế tiếp**. Ở bên trong, mô hình học biến động tương đối dưới dạng log return rồi quy đổi về giá. Thí nghiệm kiểm tra dữ liệu thị trường và vĩ mô có giúp giảm sai số giá so với chỉ dùng dữ liệu FPT hay không.
 
 Phần 0–2 giải thích đường đi từ dữ liệu gốc đến đặc trưng. Phần 3–6 giải thích cách học và chấm điểm. Phần 7–9 theo dõi một phiên thật, phân tích ca lỗi và ôn vấn đáp. Các ví dụ giả định dùng số tròn, còn kết quả thực nghiệm lấy từ `reports/`. [Sổ tay dữ liệu](../data/README.md) · [EDA và đặc trưng](EDA_VA_DAC_TRUNG.md)
 
@@ -75,11 +75,11 @@ Nhánh 1 dùng cả năm trường OHLCV. Nhánh 2 kế thừa các trường v�
 | Nhánh | Đầu vào | Số biến |
 |---|---|---:|
 | Nhánh 1 — Giá và khối lượng FPT | 23 chỉ báo từ close/volume + 4 đặc trưng nến + 5 số OHLCV hiện tại | 32 |
-| Nhánh 2 — Thêm dữ liệu bổ trợ | Toàn bộ 32 biến giá/kỹ thuật + 6 biến thị trường/vĩ mô + 4 chỉ tiêu tài chính quý FPT | 42 |
+| Nhánh 2 — Thêm dữ liệu bổ trợ | Toàn bộ 32 biến giá/kỹ thuật + 4 biến thị trường + 2 biến WDI | 38 |
 
 Năm cột giá hiện tại được đặt tên current_open, current_high, current_low, current_close, current_volume. Chúng là dữ liệu phiên t, đã biết khi phiên t đóng cửa. Bốn đặc trưng nến giúp mô hình đọc hình dạng của phiên: dao động rộng hay hẹp, đóng cửa cao hay thấp so với mở cửa, có nhảy giá khi mở cửa không, đóng cửa nằm gần đỉnh hay đáy.
 
-Phụ lục XGBoost dùng thêm mốc 38 biến. Mốc này chỉ cộng 6 biến thị trường/vĩ mô vào Nhánh 1, giúp tách bước bổ sung vĩ mô khỏi bước bổ sung tài chính quý.
+Phụ lục XGBoost dùng thêm mốc 36 biến. Mốc này cộng bốn biến thị trường vào Nhánh 1. Mốc 38 biến cộng thêm CPI và GDP.
 
 ### 1.4. Thị trường, vĩ mô, tài chính doanh nghiệp và kỹ thuật khác nhau ra sao?
 
@@ -106,16 +106,11 @@ Hãy hình dung bốn nhóm thông tin:
 
 Ví dụ doanh thu thuần 100 đồng, giá vốn 60 đồng thì lợi nhuận gộp là 40 đồng. Nếu tiếp tục chi 20 đồng cho bán hàng/quản lý, 3 đồng lãi vay và 4 đồng thuế thì tiền lãi cuối cùng khác rất nhiều 40 đồng ban đầu. Mỗi dòng báo cáo trả lời một câu hỏi khác nhau.
 
-Trong code hiện tại, EBIT được tính theo định nghĩa:
+Khi đọc bộ báo cáo quý lưu để kiểm toán, có thể đối chiếu EBIT theo công thức sau.
 
     EBIT = Lợi nhuận trước thuế + trị tuyệt đối chi phí lãi vay
 
-Nguồn lưu chi phí lãi vay dưới dạng số âm, nên cần lấy trị tuyệt đối trước khi cộng. Với quý II/2025:
-
-    3.141.032.584.460 + 216.761.295.705
-    = 3.357.793.880.165 VND
-
-Đó là fpt_ebit_vnd. Không lấy nguyên lợi nhuận hoạt động rồi gắn nhãn EBIT.
+Khi nguồn lưu chi phí lãi vay dưới dạng số âm, lấy trị tuyệt đối trước khi cộng. Ví dụ, lợi nhuận trước thuế 20 và lãi vay 2 cho EBIT 22. Các chỉ tiêu báo cáo quý ở mục này giúp đọc hồ sơ tài chính.
 
 ### 1.5. Dữ liệu bổ trợ từ đâu?
 
@@ -125,17 +120,15 @@ Nguồn lưu chi phí lãi vay dưới dạng số âm, nên cần lấy trị t
 | VN-Index, DNSE và CafeF | 4.668 giá đóng cửa sau bổ sung 33 phiên và sửa 16 mức giá | Tính log return và độ biến động 20 phiên. |
 | USD/VND, Investing.com | 4.893 quan sát, 2007–30/09/2025 | VND trên một USD. |
 | XAU/USD, bản xuất Investing.com | 4.858 giá ngày, 01/01/2007–30/09/2025 | Nhân với tỷ giá để có VND mỗi ounce vàng quốc tế. |
-| CPI năm, World Bank WDI `FP.CPI.TOTL.ZG` | 20 năm 2005–2024 | Tỷ lệ lạm phát cả năm, đơn vị %. |
-| GDP năm, World Bank WDI `NY.GDP.MKTP.CD` | 20 năm 2005–2024 | GDP danh nghĩa cả năm, USD hiện hành. |
-| Kết quả kinh doanh FPT, Vietcap qua vnstock | 50 quý liên tục 2013Q1–2025Q2 trong phạm vi dùng | Doanh thu thuần, lợi nhuận gộp, EBIT và lợi nhuận sau thuế của cổ đông công ty mẹ. |
+| CPI và GDP năm, World Bank WDI Archives | 97 bản lưu từ 04/2012 đến 07/2025 | Lạm phát cả năm theo % và GDP danh nghĩa cả năm theo USD hiện hành. |
 
-Số cổ phiếu lưu hành trong tệp hiện có chỉ bắt đầu khả dụng từ năm 2018, muộn hơn mốc bắt đầu nghiên cứu. Bốn chỉ tiêu kết quả kinh doanh có chuỗi đủ dài để đưa vào bộ 42 biến.
+Đủ 50 báo cáo quý liên tiếp giúp kiểm tra độ phủ. Để đưa vào mô hình còn cần biết mỗi con số được công bố khi nào và đã được sửa ra sao. Bản dùng trong bảng điểm giữ sáu biến thị trường và WDI.
 
 ### 1.6. Máy được biết thông tin lúc nào?
 
-Giá VN-Index, USD/VND và vàng được dùng sau một ngày lịch, tối đa 10 ngày từ lúc khả dụng. Báo cáo tài chính dùng theo giả định cuối quý cộng 45 ngày, giữ tối đa 150 ngày. CPI và GDP dùng theo giả định cuối năm cộng 180 ngày, giữ tối đa 550 ngày. Ví dụ số 2024 dùng từ phiên 30/06/2025 theo quy tắc này. Ghép lùi theo thời điểm khả dụng. Số CPI 3,6211 được hiểu là 3,6211%. Các ngày công bố và phiên bản số liệu lịch sử chưa xác minh đầy đủ.
+Giá VN-Index, USD/VND và vàng được dùng sau một ngày lịch, tối đa 10 ngày từ lúc khả dụng. CPI và GDP lấy từ bản WDI lưu theo tháng. Cả niên độ và giá trị lấy trong bản đó. Bản tháng này được dùng từ ngày đầu tháng sau, tối đa 550 ngày từ lúc khả dụng.
 
-Ví dụ quý II/2025 kết thúc 30/06. Máy vẫn dùng báo cáo quý trước vào 13/08 nếu còn hạn. Từ 14/08 mới được chuyển sang số quý II theo giả định. Một số báo cáo được giữ trên nhiều hàng theo ngày, nhưng vẫn chỉ có một con số của quý đó. Các biến năm cũng hoạt động như vậy.
+Ví dụ ngày 30/06/2025, mô hình còn dùng GDP 2023. Giá trị GDP 2024 khoảng 476,388 tỷ USD có trong bản tháng 07/2025, nên theo quy tắc chỉ được dùng từ 01/08/2025. Một con số dùng qua nhiều phiên vẫn chỉ đến từ một kỳ quan sát.
 
 ### 1.7. Từng cột dùng làm gì?
 
@@ -147,20 +140,16 @@ Ví dụ quý II/2025 kết thúc 30/06. Máy vẫn dùng báo cáo quý trướ
 | `gold_vnd_per_ounce` | XAU/USD nhân USD/VND đã căn thời điểm; VND/ounce vàng quốc tế | Thử thông tin từ một thị trường tài sản khác |
 | `cpi_annual_inflation_pct` | Lạm phát CPI cả năm, đơn vị % | Bối cảnh lạm phát trong năm gần nhất đủ điều kiện sử dụng |
 | `gdp_usd` | GDP cả năm theo USD hiện hành | Mô tả quy mô kinh tế dài hạn; không thay cho tốc độ tăng GDP thực |
-| `fpt_net_revenue_vnd` | Doanh thu sau các khoản giảm trừ, VND/quý | Mô tả quy mô hoạt động kinh doanh |
-| `fpt_gross_profit_vnd` | Doanh thu thuần trừ giá vốn, VND/quý | Mô tả phần còn lại sau chi phí trực tiếp, chưa trừ mọi chi phí |
-| `fpt_ebit_vnd` | Lợi nhuận trước thuế + trị tuyệt đối chi phí lãi vay, VND/quý | Xấp xỉ lợi nhuận trước lãi vay và thuế theo quy tắc của dự án |
-| `fpt_parent_net_profit_vnd` | Lợi nhuận sau thuế thuộc cổ đông công ty mẹ, VND/quý | Phân biệt lợi ích thuộc cổ đông FPT với phần của cổ đông không kiểm soát |
 
-Ví dụ nếu XAU/USD là 3.833,93 USD/ounce và USD/VND là 26.421 VND/USD thì giá quy đổi là 3.833,93 × 26.421 = 101.296.264,53 VND/ounce. Hai cột đều phải có hiệu lực ở phiên dự báo. Nếu doanh thu thuần là 100 và giá vốn là 70 thì lợi nhuận gộp là 30. Nếu lợi nhuận trước thuế là 20 và lãi vay là 2 thì EBIT theo định nghĩa dự án là 22.
+Ví dụ nếu XAU/USD là 3.833,93 USD/ounce và USD/VND là 26.421 VND/USD thì giá quy đổi là 3.833,93 × 26.421 = 101.296.264,53 VND/ounce. Hai cột đều phải có hiệu lực ở phiên dự báo.
 
 ### 1.8. Độ phủ và mốc 2013
 
-Tệp giá lưu 4.671 hàng từ 02/01/2007 đến 30/09/2025. Pipeline bỏ hai ngày HOSE đóng cửa 23–24/01/2018, còn 4.669 phiên. Sau 49 phiên tích lũy cho SMA50, bảng kỹ thuật có 4.620 hàng. Chuỗi chung đủ 42 biến từ 15/05/2013. Phiên đầu vào 06/08/2013 có đủ 60 phiên liên tiếp và được gán nhãn bằng ngày mục tiêu 07/08/2013. Bảng chung có 3.032 hàng gồm 3.031 nhãn và đầu vào 30/09/2025 dành cho dự báo.
+Tệp giá lưu 4.671 hàng từ 02/01/2007 đến 30/09/2025. Pipeline bỏ hai ngày HOSE đóng cửa 23–24/01/2018, còn 4.669 phiên. Sau 49 phiên tích lũy cho SMA50, bảng kỹ thuật có 4.620 hàng. Cố định ngữ cảnh từ 15/05/2013 với đủ 38 biến. Phiên đầu vào 06/08/2013 có đủ 60 phiên liên tiếp và được gán nhãn bằng ngày mục tiêu 07/08/2013. Bảng chung có 3.032 hàng gồm 3.031 nhãn và đầu vào 30/09/2025 dành cho dự báo.
 
 Đối chiếu lịch từ năm 2013 cho thấy DNSE thiếu 33 phiên có giao dịch FPT. Dùng giá đóng cửa CafeF cho các phiên thiếu và 16 mức khác nhau trong các khoảng đối chiếu năm 2020. Báo cáo phiên của các công ty chứng khoán xác nhận các mức CafeF được kiểm tra chéo, như 869,91 điểm ngày 15/07/2020 và 903,98 điểm ngày 29/09/2020. Sau hiệu chỉnh, các phiên FPT trong phạm vi từ 2013 đều có giá đóng cửa VN-Index. Hai ngày HOSE đóng cửa được loại khỏi lịch phiên trước khi tính nhãn. [Lịch sử CafeF](https://cafef.vn/du-lieu/lich-su-giao-dich-vnindex-1.chn) · [Bản tin Funan](https://funan.com.vn/en/diem-tin-giao-dich-15072020.409463) · [Xác nhận lịch HOSE](https://baochinhphu.vn/hose-giao-dich-tro-lai-sau-hai-ngay-dong-cua-102233882.htm)
 
-Ngày 30/09/2025 là hàng đầu vào dự báo cuối. Hàng này dùng CPI 2024 là 3,6211%, GDP 2024 khoảng 476,325 tỷ USD và báo cáo FPT quý II/2025. Giá vàng đóng cửa được dùng là 3.833,93 USD/ounce của 29/09. Có thể đối chiếu trực tiếp bằng bảng `data/processed/fpt_multisource_features.csv` và dữ liệu nguồn.
+Ngày 30/09/2025 là hàng đầu vào dự báo cuối. Hàng này dùng CPI 2024 là 3,6211%, GDP 2024 khoảng 476,388 tỷ USD từ bản WDI 07/2025. Giá vàng đóng cửa được dùng là 3.833,93 USD/ounce của 29/09. Có thể đối chiếu trực tiếp bằng bảng `data/processed/fpt_multisource_features.csv` và dữ liệu nguồn.
 
 Các tệp gốc, độ trễ và từng bước kiểm tra lỗi được mô tả trong [sổ tay dữ liệu](../data/README.md) và [hướng dẫn kiểm tra trước khi bổ sung](HUONG_DAN_KIEM_TRA_VA_BO_SUNG_DU_LIEU.md).
 
@@ -479,7 +468,7 @@ EDA toàn bộ snapshot nhằm mô tả chất lượng dữ liệu; kiểm đ�
 
 **Thiếu lịch sử tính toán và thiếu quan sát nguồn được phát hiện riêng.** SMA50 cần đủ 50 giá. Độ lệch chuẩn bằng 0 có thể làm z-score không xác định. Trong nguồn thị trường, một phiên không có bản ghi cần được đối chiếu trước khi tính return.
 
-Bảng giữ `session_index` của từng phiên sau khi kiểm tra lịch HOSE. Cửa sổ 60 phiên phải có đủ 42 biến và chỉ số đầu–cuối cách đúng 59 phiên.
+Bảng giữ `session_index` của từng phiên sau khi kiểm tra lịch HOSE. Cửa sổ 60 phiên phải có đủ 38 biến và chỉ số đầu–cuối cách đúng 59 phiên.
 
 Ba cấp dữ liệu dùng cùng 3.031 nhãn. Nhờ vậy, khi thêm cột trong thí nghiệm XGBoost, giai đoạn chấm giữ nguyên.
 
@@ -619,7 +608,7 @@ Ví dụ minh họa:
 
 Repo dùng 120 cây, learning rate 0,04; thử độ sâu 2/3, CV chọn **2**. Độ sâu là số tầng câu hỏi, không phải số phiên nhớ. Cây đọc một hàng chứa chỉ báo tóm tắt quá khứ, không đọc tuần tự 60 hàng như GRU.
 
-Bản 42 biến và bản phụ 38 biến dùng độ sâu cùng các siêu tham số của bản 32 biến. Mỗi bản học cây riêng từ dữ liệu Train của mình.
+Bản 38 biến và bản phụ 36 biến dùng độ sâu cùng các siêu tham số của bản 32 biến. Mỗi bản học cây riêng từ dữ liệu Train của mình.
 
 ### 5.3. ARIMA: lịch sử lợi nhuận của chính cổ phiếu
 
@@ -653,17 +642,17 @@ Một lớp GRU 16 nút ẩn, 12 epoch. Epoch là một lượt qua mẫu học;
 
 ### 5.5. SARIMAX: thêm điều kiện bên ngoài vào mô hình chuỗi
 
-SARIMAX là *Seasonal AutoRegressive Integrated Moving Average with eXogenous regressors*. Exogenous ở đây là đầu vào ngoài chuỗi return FPT: VN-Index, tỷ giá, vàng, CPI, GDP, tài chính. Không hàm ý chúng đã được chứng minh ngoại sinh theo nghĩa nhân quả kinh tế lượng.
+SARIMAX là *Seasonal AutoRegressive Integrated Moving Average with eXogenous regressors*. Exogenous ở đây là đầu vào ngoài chuỗi return FPT: VN-Index, tỷ giá, vàng, CPI, và GDP. Không hàm ý chúng đã được chứng minh ngoại sinh theo nghĩa nhân quả kinh tế lượng.
 
     r̂ = phần từ chuỗi FPT
          + trọng số × tỷ giá đã chuẩn hóa
          + trọng số × thị trường đã chuẩn hóa + ...
 
-Bản SARIMAX dùng cho Nhánh 2 kế thừa bậc **(1,0,0)** do CV chọn cho ARIMA ở Nhánh 1. Hai mô hình chạy với mùa vụ tắt. SARIMAX kết hợp 10 biến bổ trợ với sai số còn lại có cấu trúc phụ thuộc một phiên. Chữ X trong tên chỉ nhóm biến bên ngoài chuỗi lợi nhuận FPT.
+Bản SARIMAX dùng cho Nhánh 2 kế thừa bậc **(1,0,0)** do CV chọn cho ARIMA ở Nhánh 1. Hai mô hình chạy với mùa vụ tắt. SARIMAX kết hợp 6 biến bổ trợ với sai số còn lại có cấu trúc phụ thuộc một phiên. Chữ X trong tên chỉ nhóm biến bên ngoài chuỗi lợi nhuận FPT.
 
-Nếu thiếu ngoại sinh trong ngữ cảnh thống kê, pipeline dùng trung vị và tham số chuẩn hóa học từ Train. Trong cửa sổ đánh giá hiện tại, cả 10 biến bổ trợ đều có đủ giá trị. Mô hình thêm một cột toàn số 1 để học hệ số chặn.
+Nếu thiếu ngoại sinh trong ngữ cảnh thống kê, pipeline dùng trung vị và tham số chuẩn hóa học từ Train. Trong cửa sổ đánh giá hiện tại, cả 6 biến bổ trợ đều có đủ giá trị. Mô hình thêm một cột toàn số 1 để học hệ số chặn.
 
-ARIMA và SARIMAX nằm cùng hàng trong bảng chính. Chúng học trên cùng chuỗi lợi nhuận FPT và SARIMAX nhận thêm 10 biến bổ trợ. Ridge, XGBoost và GRU dùng lần lượt 32 và 42 cột khi so hai nhánh.
+ARIMA và SARIMAX nằm cùng hàng trong bảng chính. Chúng học trên cùng chuỗi lợi nhuận FPT và SARIMAX nhận thêm 6 biến bổ trợ. Ridge, XGBoost và GRU dùng lần lượt 32 và 38 cột khi so hai nhánh.
 
 ## Phần 6. Đọc bảng điểm bằng phép tính đơn giản
 
@@ -702,20 +691,20 @@ Ví dụ tính R² với ba giá thật là 90, 100 và 110, tương ứng ba gi
 
 ### 6.3. Kết quả trên Test của hai nhánh
 
-Mỗi hàng đọc từ Nhánh 1 sang Nhánh 2. MAE và RMSE tính bằng nghìn đồng/cổ phiếu trên cùng 455 phiên Test. ΔMAE là `(MAE N2 − MAE N1) × 1.000`, tính từ giá trị chưa làm tròn. Ví dụ, GRU tăng khoảng 2,74 đồng/cổ phiếu.
+Mỗi hàng đọc từ Nhánh 1 sang Nhánh 2. MAE và RMSE tính bằng nghìn đồng/cổ phiếu trên cùng 455 phiên Test. ΔMAE là `(MAE N2 − MAE N1) × 1.000`, tính từ giá trị chưa làm tròn. Ví dụ, GRU tăng khoảng 24,68 đồng/cổ phiếu.
 
 | Phương pháp | MAE N1 ↓ | MAE N2 ↓ | RMSE N1 ↓ | RMSE N2 ↓ | R² N1 ↑ | R² N2 ↑ | ΔMAE (đồng/cổ phiếu) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Ridge | 1,1229 | 1,1517 | 1,5794 | 1,6049 | 0,98858 | 0,98821 | +28,78 |
-| XGBoost | 1,1100 | 1,1167 | 1,5610 | 1,5730 | 0,98885 | 0,98868 | +6,74 |
-| GRU (20 phiên) | 1,1131 | 1,1158 | 1,5624 | 1,5706 | 0,98883 | 0,98871 | +2,74 |
-| ARIMA / SARIMAX | 1,1105 | 1,2783 | 1,5644 | 1,7452 | 0,98880 | 0,98606 | +167,85 |
+| Ridge | 1,1229 | 1,1516 | 1,5794 | 1,6054 | 0,98858 | 0,98820 | +28,72 |
+| XGBoost | 1,1100 | 1,1158 | 1,5610 | 1,5700 | 0,98885 | 0,98872 | +5,83 |
+| GRU (20 phiên) | 1,1131 | 1,1378 | 1,5624 | 1,5869 | 0,98883 | 0,98848 | +24,68 |
+| ARIMA / SARIMAX | 1,1105 | 1,1620 | 1,5644 | 1,6173 | 0,98880 | 0,98803 | +51,45 |
 
 ARIMA(1,0,0) được chọn để dự báo sau snapshot vì có MAE trung bình thấp nhất qua năm lượt CV trên Train, **0,266401**. Trên 455 phiên Test, XGBoost Nhánh 1 có MAE thấp nhất (**1,109982**), đồng thời có RMSE thấp nhất và R² cao nhất. Cả bốn cặp đều tăng MAE ở Nhánh 2 trên giai đoạn này. [Bảng hai nhánh](../reports/branch_comparison.csv) · [Dự báo từng phiên](../reports/test_predictions.csv) · [Điểm từng lượt CV trong phụ lục báo cáo](REPORT.md#c-điểm-mae-giá-từng-lượt-cv)
 
-### 6.4. Phụ lục XGBoost 38 biến
+### 6.4. Phụ lục XGBoost theo 32, 36 và 38 biến
 
-Với cùng thiết lập XGBoost, thêm 6 biến thị trường và vĩ mô làm MAE tăng từ **1,1100 lên 1,1164** nghìn đồng/cổ phiếu. Thêm tiếp tài chính quý đưa MAE lên **1,1167**. Mức chênh này mô tả kết quả của nhóm biến trên giai đoạn Test đã chọn. [Bảng XGBoost 32 → 38 → 42](../reports/ablation.csv)
+Với cùng thiết lập XGBoost, thêm bốn biến thị trường làm MAE tăng từ **1,1100 lên 1,1123** nghìn đồng/cổ phiếu. Thêm CPI và GDP đưa MAE lên **1,1158**. Mỗi bước đo trên cùng 455 phiên Test. [Bảng XGBoost 32 → 36 → 38](../reports/ablation.csv)
 
 ### 6.5. Phụ lục GRU 20 và 60 phiên
 
@@ -744,7 +733,7 @@ Phiên đầu vào **2025-09-29**, phiên mục tiêu **2025-09-30**. Ví dụ d
 4. `prepare.py` ghép nguồn có hiệu lực, giữ chỉ số phiên và cửa sổ hợp lệ. Hàng thuộc Test vì ngày mục tiêu sau 29/11/2023.
 5. Nhãn sau khi có kết quả thật: `ln(82.54000/84.75625) = -0.026496466`. Không đưa nhãn vào đầu vào.
 6. `train.py` dùng XGBoost Nhánh 1 dự báo log return `−0.002900040`, suy ra giá `84.75625 × exp(−0.002900040) ≈ 84.51081`. Sai số tuyệt đối là `84.51081 − 82.54 ≈ 1.97081` nghìn đồng/cổ phiếu.
-7. `predict.py` dùng mô hình ARIMA được CV chọn và học lại đến hết 30/09/2025 để dự báo phiên kế tiếp. Giá đóng cửa mốc là **82,5400** và log return ước lượng là `0,000719043`, nên dự báo là `82,54 × exp(0,000719043)` ≈ **82,5994** nghìn đồng/cổ phiếu. Đây là một dự báo mới, sau giai đoạn Test vừa minh họa. [Dự báo Test theo phiên](../reports/test_predictions.csv) · [Dự báo sau snapshot](../reports/latest_prediction.json)
+7. `predict.py` dùng mô hình ARIMA được CV chọn và học lại đến hết 30/09/2025 để dự báo phiên 01/10/2025 theo thang giá điều chỉnh. Giá đóng cửa mốc là **82,5400** và log return ước lượng là `0,000719043`, nên dự báo là `82,54 × exp(0,000719043)` ≈ **82,5994** nghìn đồng/cổ phiếu. Đây là một dự báo mới, sau giai đoạn Test vừa minh họa. [Dự báo Test theo phiên](../reports/test_predictions.csv) · [Dự báo sau snapshot](../reports/latest_prediction.json)
 
 ### 7.1. Bản đồ hàm chính
 
@@ -753,7 +742,7 @@ Phiên đầu vào **2025-09-29**, phiên mục tiêu **2025-09-30**. Ví dụ d
 | fetch_data: normalize_ohlcv, audit_ohlcv, verify_snapshot | Giá nguồn → schema; kiểm tra thứ tự, số, hash | OHLCV và kiểm định |
 | fetch_supplemental: release_aware_asof, run_from_cache | Đọc bộ dữ liệu nghiên cứu đã chuẩn hóa, lấy số có hiệu lực gần nhất và kiểm tra tuổi dữ liệu | Bảng bổ trợ và kiểm toán |
 | features: load_price_data, _rsi, build_feature_table | Cutoff trước nhãn; tính chỉ báo từ quá khứ | Đặc trưng, nhãn và hàng cuối chưa có nhãn |
-| prepare: merge_supplemental, build_experiment_table, feature_groups | Ghép cột khai báo, lọc cửa sổ, định nghĩa hai nhánh và bộ 38 biến phụ lục | Cohort và ngữ cảnh |
+| prepare: merge_supplemental, build_experiment_table, feature_groups | Ghép cột khai báo, lọc cửa sổ, định nghĩa hai nhánh và bộ 36 biến phụ lục | Cohort và ngữ cảnh |
 | train: _chronological_splits, cv_splits | Chia ngày mục tiêu và 5 fold có gap | Chỉ số hàng, ranh giới |
 | train: make_estimator, fit_candidate, _search | Tạo thuật toán; fit fold và tính điểm | Dự báo log return, artefact, CV |
 | train: select_main_ids, run_training | Chọn bằng CV trước Test, chấm từng cặp và học lại bản dự báo | CSV so sánh hai nhánh, mô hình, kế hoạch |
@@ -779,7 +768,7 @@ Giả sử MAE giá gốc là 1,110. Giữ mô hình, tráo giá trị cột SMA
 
     Mức tăng lỗi = 1,115 − 1,110 = 0,005 nghìn đồng/cổ phiếu.
 
-Ở Nhánh 1, tráo `volatility_5d` làm MAE giá của XGBoost tăng trung bình khoảng 0,002648 qua 10 lần. Ở Nhánh 2, `return_1d` đứng đầu với mức tăng 0,002319. Mức tăng cho biết mô hình phụ thuộc vào cột đó trong phép thử. Đọc chênh lệch MAE ở bảng hai nhánh để đánh giá lợi ích dự báo của cả nhóm 10 biến. [Bảng Nhánh 1](../reports/permutation_importance.csv) · [Bảng Nhánh 2](../reports/permutation_importance_financial.csv)
+Ở Nhánh 1, tráo `volatility_5d` làm MAE giá của XGBoost tăng trung bình khoảng 0,002648 qua 10 lần. Ở Nhánh 2, `return_1d` đứng đầu với mức tăng 0,001636. Mức tăng cho biết mô hình phụ thuộc vào cột đó trong phép thử. Đọc chênh lệch MAE ở bảng hai nhánh để đánh giá lợi ích dự báo của cả nhóm 10 biến. [Bảng Nhánh 1](../reports/permutation_importance.csv) · [Bảng Nhánh 2](../reports/permutation_importance_market_macro.csv)
 
 Giá trị âm nghĩa tráo làm lỗi giảm. Có thể cột gây nhiễu, mô hình dùng chưa đúng hoặc ngẫu nhiên mẫu; không tự xóa cột sau xem Test. Hai cột tương quan có thể thay thế nhau, làm tráo một cột ít tác động. Tráo cũng có thể tạo tổ hợp phi thực tế theo thời gian. Đây là công cụ giải thích có giới hạn.
 
@@ -803,15 +792,15 @@ Cả ba phiên FPT giảm mạnh so với giá phiên trước. ARIMA dự báo 
 
 **1. Đầu ra của dự án là gì?** Giá đóng cửa ở phiên giao dịch kế tiếp. Mô hình học log return để ước lượng tỷ lệ thay đổi, rồi lấy giá phiên hiện tại nhân exp của log return dự báo để quy đổi sang tiền.
 
-**2. Vì sao có hai nhánh?** Nhánh 1 dùng giá và khối lượng FPT. Nhánh 2 thêm thị trường, vĩ mô và tài chính. Trên cùng ngày, các cặp Ridge, XGBoost và GRU cho thấy kết quả thay đổi ra sao khi đưa thêm 10 biến vào. Cặp ARIMA/SARIMAX hỏi điều tương tự với mô hình thống kê chuỗi lợi nhuận.
+**2. Vì sao có hai nhánh?** Nhánh 1 dùng giá và khối lượng FPT. Nhánh 2 thêm thị trường, CPI và GDP. Trên cùng ngày, các cặp Ridge, XGBoost và GRU cho thấy kết quả thay đổi ra sao khi đưa thêm sáu biến vào. Cặp ARIMA/SARIMAX hỏi điều tương tự với mô hình thống kê chuỗi lợi nhuận.
 
-**3. Vì sao R² cao ở cả hai nhánh?** R² so sai số bình phương với độ phân tán của giá quanh trung bình Test. Mỗi dự báo dùng giá vừa quan sát làm mốc cho phiên kế tiếp, nên sai số thường nhỏ so với mức dao động giá trong cả giai đoạn. Đọc thêm MAE và ΔMAE để biết sai số và tác động của dữ liệu bổ trợ tính bằng tiền.
+**3. Vì sao R² cao ở cả hai nhánh?** R² so sai số bình phương với độ phân tán của giá quanh trung bình Test. Mỗi dự báo dùng giá vừa quan sát làm mốc cho phiên kế tiếp, nên sai số thường nhỏ so với mức dao động giá trong cả giai đoạn. Đọc thêm MAE và ΔMAE để biết sai số tính bằng tiền. R² log return của XGBoost Nhánh 1 là 0,002895, gần 0 dù R² giá gần 0,99. R² log return đo riêng tỷ lệ biến động mà mô hình cần dự báo.
 
 **4. Vì sao không thêm LSTM/Transformer?** GRU đã đại diện học sâu tuần tự, phù hợp dữ liệu/tài nguyên. Nhóm kiểm tra có kiểm soát bộ nhớ 20/60; thêm mạng chỉ hữu ích khi có câu hỏi riêng và đủ thời gian phân tích.
 
-**5. Khi thêm dữ liệu, kết quả đổi thế nào?** Cả bốn cặp đều tăng MAE Test ở Nhánh 2. Chênh lệch của GRU nhỏ nhất, khoảng 2,74 đồng/cổ phiếu. Cặp ARIMA/SARIMAX có mức tăng lớn nhất, 167,85 đồng/cổ phiếu. Kết luận dựa trên các cấu hình và giai đoạn Test đã chấm.
+**5. Khi thêm dữ liệu, kết quả đổi thế nào?** Cả bốn cặp đều tăng MAE Test ở Nhánh 2. Chênh lệch của XGBoost nhỏ nhất, khoảng 5,83 đồng/cổ phiếu. Cặp ARIMA/SARIMAX có mức tăng lớn nhất, 51,45 đồng/cổ phiếu. Kết luận dựa trên các cấu hình và giai đoạn Test đã chấm.
 
-**6. Chống leakage thế nào?** Đặc trưng chỉ đến t; nguồn bổ trợ sau hiệu lực; scaler Train từng fold; chia thời gian có gap; cửa sổ giữ phiên gốc. Nguồn điều chỉnh và ngày công bố giả định vẫn là giới hạn phải nêu.
+**6. Chống leakage thế nào?** Đặc trưng chỉ đến t; nguồn bổ trợ sau hiệu lực; scaler Train từng fold; chia thời gian có gap; cửa sổ giữ phiên gốc. WDI dùng bản lưu theo tháng. Giá thị trường vẫn được ghép theo ngày và dùng nguồn giá đã điều chỉnh, nên cần đọc kết quả theo những giới hạn đó.
 
 **7. ADF p nhỏ chứng minh mô hình tốt chưa?** Chưa. ADF bác bỏ nghiệm đơn vị nhưng KPSS vẫn bác bỏ dừng mức. Hiệu quả dự báo phải được đo riêng, không suy từ một kiểm định.
 

@@ -2,7 +2,7 @@
   "explained_model": "xgboost_price",
   "permutation_models": [
     "xgboost_price",
-    "xgboost_financial"
+    "xgboost_market_macro"
   ],
   "fit_scope": "Train only; frozen parameters during Test",
   "permutation_metric": "increase in Test closing-price MAE with each session's conversion anchor fixed",

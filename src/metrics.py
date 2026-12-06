@@ -50,6 +50,7 @@ def evaluate_returns(frame, predicted):
     result.update(
         log_return_mae=float(mean_absolute_error(actual, predicted)),
         log_return_rmse=float(np.sqrt(mean_squared_error(actual, predicted))),
+        log_return_r2=float(r2_score(actual, predicted)) if actual.size >= 2 else np.nan,
         evaluation_rows=len(frame),
     )
     return result

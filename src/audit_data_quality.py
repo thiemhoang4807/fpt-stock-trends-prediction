@@ -7,7 +7,6 @@ Calendar differences are candidates for source verification, not proof of bad da
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 
@@ -15,7 +14,8 @@ import numpy as np
 import pandas as pd
 
 from features import HOSE_CLOSURES, STUDY_START
-from fetch_supplemental import MODEL_SUPPLEMENTAL_COLUMNS, load_market_closes
+from fetch_data import _sha256
+from fetch_supplemental import MODEL_SUPPLEMENTAL_COLUMNS, WDI_VINTAGES_FILE, load_market_closes
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {
@@ -77,7 +77,7 @@ def review(root: Path = ROOT) -> dict:
         }
         frame["time"] = dates
         frames[name] = frame.sort_values("time").reset_index(drop=True)
-        hashes[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
+        hashes[relative] = _sha256(path)
 
     fpt = frames["fpt"]
     vn = load_market_closes(root / "data/raw/supplemental")
@@ -132,9 +132,10 @@ def review(root: Path = ROOT) -> dict:
             ),
             "missing_runs": runs,
         }
-    hashes[str(aligned_path.relative_to(root)).replace("\\", "/")] = hashlib.sha256(
-        aligned_path.read_bytes()
-    ).hexdigest()
+    hashes[aligned_path.relative_to(root).as_posix()] = _sha256(aligned_path)
+    wdi_path = root / "data/raw/supplemental" / WDI_VINTAGES_FILE
+    wdi = pd.read_csv(wdi_path, dtype={"vintage": str})
+    hashes[wdi_path.relative_to(root).as_posix()] = _sha256(wdi_path)
 
     # Missing reporting quarters differ from blank numeric cells in observed rows.
     quarters = frames["financial"].time.dt.to_period("Q")
@@ -142,9 +143,7 @@ def review(root: Path = ROOT) -> dict:
     absent_quarters = expected_quarters.difference(pd.PeriodIndex(quarters))
     financial_path = root / "data/raw/supplemental/fpt_income_statement_source.csv"
     financial = pd.read_csv(financial_path)
-    hashes[str(financial_path.relative_to(root)).replace("\\", "/")] = hashlib.sha256(
-        financial_path.read_bytes()
-    ).hexdigest()
+    hashes[financial_path.relative_to(root).as_posix()] = _sha256(financial_path)
     checks = {
         "net_revenue_equals_sales_plus_signed_deductions": (
             financial["Doanh thu bán hàng và cung cấp dịch vụ"]
@@ -189,8 +188,14 @@ def review(root: Path = ROOT) -> dict:
         "aligned_model_feature_coverage": coverage,
         "financial_missing_quarters_inside_archive": [str(q) for q in absent_quarters],
         "financial_accounting_checks": accounting,
-        "cpi_reference_period_status": "World Bank WDI annual inflation, 2005–2024; actual publication dates are not in the export.",
-        "publication_date_status": "Quarter-end+45 and CPI/GDP year-end+180 are assumptions. Historical revision vintages have not been verified.",
+        "wdi_model_input": {
+            "archive_vintages": len(wdi),
+            "first_archive_month": wdi.vintage.min(),
+            "last_archive_month": wdi.vintage.max(),
+            "availability_rule": "First day after archive month, using the archived values from that vintage",
+        },
+        "publication_date_status": "Daily market data uses a one-day calendar delay. The latest-release annual snapshots and the quarterly financial archive are retained for audit only.",
+        "hash_encoding": "SHA-256 after normalizing CSV line endings to LF",
         "source_file_sha256": hashes,
     }
 

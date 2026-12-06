@@ -10,18 +10,21 @@ import pandas as pd
 
 from features import (
     PRICE_ONLY_FEATURE_COLUMNS,
-    STUDY_START,
     build_feature_table,
     load_price_data,
 )
-from fetch_supplemental import MARKET_MACRO_COLUMNS, MODEL_SUPPLEMENTAL_COLUMNS
+from fetch_supplemental import (
+    MARKET_FEATURE_COLUMNS,
+    MODEL_SUPPLEMENTAL_COLUMNS,
+    STUDY_CONTEXT_START,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT = ROOT / "data" / "raw" / "fpt" / "fpt_historical_price.csv"
 DEFAULT_OUTPUT = ROOT / "data" / "processed" / "fpt_next_session_features.csv"
 DEFAULT_SUPPLEMENTAL = ROOT / "data" / "processed" / "fpt_multisource_features.csv"
 BRANCH_PRICE = "Branch_1_Price_Only"
-BRANCH_MACRO = "Branch_2_Macro_Fundamental"
+BRANCH_MACRO = "Branch_2_Market_Macro"
 
 
 def merge_supplemental(
@@ -59,12 +62,10 @@ def build_experiment_table(
     groups = feature_groups()
     branches = {
         BRANCH_PRICE: groups["price_32"],
-        BRANCH_MACRO: groups["financial_42"],
+        BRANCH_MACRO: groups["macro_38"],
     }
-    in_study = joined.date.ge(STUDY_START)
-    complete = in_study & joined[branches[BRANCH_MACRO]].notna().all(axis=1)
-    first_complete = joined.loc[complete, "date"].min()
-    active = joined.loc[joined.date.ge(first_complete)]
+    in_study = joined.date.ge(STUDY_CONTEXT_START)
+    active = joined.loc[in_study]
     incomplete = active[branches[BRANCH_MACRO]].isna().any(axis=1)
     if incomplete.any() or not active.session_index.diff().dropna().eq(1).all():
         raise ValueError(
@@ -72,7 +73,7 @@ def build_experiment_table(
         )
     # Same dates for all lookbacks; never compress holes into adjacent sessions.
     consecutive = joined["session_index"].diff(59).eq(59)
-    eligible = complete.rolling(60, min_periods=60).sum().eq(60) & consecutive
+    eligible = in_study.rolling(60, min_periods=60).sum().eq(60) & consecutive
     common = joined.loc[eligible].copy().reset_index(drop=True)
     common.attrs["sequence_context"] = joined
     if common.empty:
@@ -85,8 +86,8 @@ def feature_groups() -> dict[str, list[str]]:
     price = list(PRICE_ONLY_FEATURE_COLUMNS)
     return {
         "price_32": price,
-        "macro_38": price + MARKET_MACRO_COLUMNS,
-        "financial_42": price + MODEL_SUPPLEMENTAL_COLUMNS,
+        "market_36": price + MARKET_FEATURE_COLUMNS,
+        "macro_38": price + MODEL_SUPPLEMENTAL_COLUMNS,
     }
 
 

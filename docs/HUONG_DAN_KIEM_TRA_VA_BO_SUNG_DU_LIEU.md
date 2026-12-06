@@ -4,7 +4,7 @@ Tài liệu dành cho người mới vừa tải dữ liệu về. Mục tiêu l
 
 ## 1. Dữ liệu của thiết kế hiện hành
 
-Bản vàng do thành viên nhóm cung cấp có 4.858 phiên giá ngày kể từ 2007. CPI và GDP năm đều đủ 2005–2024. Có 50 báo cáo quý liên tiếp từ quý I/2013 đến quý II/2025. Sau căn thời điểm và tích lũy 60 phiên, hai nhánh 32 và 42 biến dùng chung 3.031 nhãn với ngày mục tiêu đầu tiên 07/08/2013. [Nguồn và từ điển dữ liệu](../data/README.md)
+Bản vàng do thành viên nhóm cung cấp có 4.858 quan sát kể từ 2007. CPI và GDP năm lấy từ 97 bản WDI theo tháng có ngày khả dụng ghi riêng. Báo cáo quý giữ ở kho nguồn để kiểm tra phiên bản công bố. Sau khi căn thời điểm và tích lũy 60 phiên, hai nhánh 32 và 38 biến dùng chung 3.031 nhãn với ngày mục tiêu đầu tiên 07/08/2013. [Nguồn và từ điển dữ liệu](../data/README.md)
 
 ## 2. Kiểm tra độ phủ sau khi chuẩn hóa
 
@@ -18,7 +18,7 @@ Kiểm toán phân biệt ô trống, ngày quan sát bị mất và ngày sàn 
 
 ## 3. Nguồn có thể đối chiếu tiếp
 
-Ưu tiên lịch công bố gốc của các báo cáo hợp nhất FPT và bản số liệu CPI/GDP biết được tại từng thời điểm. Khi cần thử CPI tháng, hãy so các tháng trùng với thống kê chính thức và dùng một định nghĩa cho cả chuỗi. [Công bố FPT](https://fpt.com/en/ir/information-disclosures)
+Để tái tạo ứng viên CPI và GDP, chạy `python src/fetch_wdi_vintages.py --output-dir tmp/wdi_candidate` rồi đối chiếu CSV và SHA-256 với hồ sơ đã lưu của dự án. Với báo cáo hợp nhất FPT, đối chiếu ngày công bố, giờ công bố và từng lần soát xét. Khi thử CPI tháng, dùng một định nghĩa nhất quán và so với các tháng trùng trong thống kê chính thức. [Kho WDI](https://datatopics.worldbank.org/world-development-indicators/wdi-archives.html) · [Công bố FPT](https://fpt.com/en/ir/information-disclosures)
 
 ## 4. Nhận một file mới: kiểm tra theo 9 bước
 
@@ -48,4 +48,16 @@ Một bản ghi nguồn nên có các trường sau trong bảng ghi chép thu t
 
 Khi có dữ liệu nguồn mới, kiểm tra theo danh sách trên và đóng băng một bản để cả nhóm có thể chạy lại cùng Train/Test.
 
-Nếu muốn mở rộng về trước 2013, ưu tiên xác minh các quý FPT còn thiếu và mốc công bố của từng nguồn. Trên tập đang dùng, phiên FPT nào cũng đã có giá đóng cửa VN-Index tương ứng. Việc có lịch công bố gốc và bản số liệu theo từng lần phát hành sẽ giúp thay các quy tắc trễ giả định. [Hồ sơ nguồn hiện hành](../data/raw/supplemental/study_2013_lineage.json)
+Khi đánh giá khả năng tổng quát hóa, chọn trước một giai đoạn mới có đủ **dữ liệu đã được kiểm tra tại từng thời điểm**. Chốt mô hình và tiêu chí chấm trước khi đọc điểm giai đoạn mới. Test hiện tại đã xuất hiện ở các phiên bản trước của dự án. [Hồ sơ các bản WDI](../data/raw/supplemental/wdi_annual_vintages_lineage.json)
+
+## 6. Chạy dự báo với CSV mới
+
+`python src/predict.py` dùng snapshot và tệp mô hình đã lưu. Kết quả ghi `as_of_session=2025-09-30` và `target_session=2025-10-01`. Giá và sai số đọc theo nghìn VND/cổ phiếu trên thang điều chỉnh của snapshot.
+
+Với dữ liệu mở rộng đã kiểm tra, khai báo phiên cuối và kế hoạch phiên HOSE. Ví dụ để phát dự báo sau phiên 01/10/2025, tệp lịch cần có cột `date` duy nhất và ba dòng 30/09, 01/10, 02/10 theo định dạng ISO `YYYY-MM-DD`.
+
+```bash
+python src/predict.py --input tmp/fpt_extended.csv --as-of 2025-10-01 --price-basis adjusted-thousand-vnd --calendar tmp/hose_dates.csv --output tmp/forecast.json
+```
+
+CSV mở rộng cần giữ đủ hàng OHLCV của snapshot trên cùng thang điều chỉnh và kết thúc tại đúng `--as-of`. Dùng lịch HOSE đã kiểm tra để nhận diện phiên thiếu và xác định ngày mục tiêu. Với mô hình cần biến bổ trợ, cung cấp bảng đã căn thời điểm có đủ dữ liệu mới qua `--supplemental`. Kiểm tra các trường `target_calendar`, `price_basis` và `trained_through_target_date` khi đọc JSON.

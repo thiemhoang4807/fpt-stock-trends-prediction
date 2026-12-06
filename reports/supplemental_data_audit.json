@@ -6,24 +6,21 @@
   "no_backfill": true,
   "alignment": "backward as-of join; each value appears only after its availability date",
   "release_delays_calendar_days": {
-    "daily_market_fx_gold": 1,
-    "annual_cpi_after_period_end": 180,
-    "annual_gdp_after_period_end": 180,
-    "quarterly_fundamentals_after_period_end": 45
+    "daily_market_fx_gold": 1
   },
+  "excluded_from_models": [
+    "Unverified FPT filing history",
+    "Latest-vintage CPI and GDP exports"
+  ],
   "model_supplemental_columns": [
     "vnindex_return_1d",
     "vnindex_volatility_20d",
     "usd_vnd_rate",
     "gold_vnd_per_ounce",
     "cpi_annual_inflation_pct",
-    "gdp_usd",
-    "fpt_net_revenue_vnd",
-    "fpt_gross_profit_vnd",
-    "fpt_ebit_vnd",
-    "fpt_parent_net_profit_vnd"
+    "gdp_usd"
   ],
-  "point_in_time_limitations": "Financial +45d and annual CPI/GDP +180d are assumed availability dates; historical revision vintages are unavailable.",
+  "point_in_time_limitations": "WDI uses archived releases. Daily market prices use a date-only lag; intraday publication times and historical vendor revisions are not certified.",
   "source_audit": {
     "vnindex": {
       "provider": "DNSE with verified CafeF close corrections",
@@ -62,63 +59,17 @@
         "gold_usd_per_ounce": 0
       }
     },
-    "cpi": {
-      "status": "aligned",
-      "file": "vietnam_cpi_annual.csv",
-      "raw_rows": 20,
-      "selected_columns": [
-        "cpi_annual_inflation_pct"
-      ],
-      "availability_delay_calendar_days": 180,
-      "maximum_age_after_availability_calendar_days": 550,
-      "first_available_session": "2007-01-02",
-      "last_available_session": "2025-09-30",
-      "missing_session_values": {
-        "cpi_annual_inflation_pct": 0
-      }
-    },
-    "gdp": {
-      "status": "aligned",
-      "file": "vietnam_gdp_annual.csv",
-      "raw_rows": 20,
-      "selected_columns": [
-        "gdp_usd"
-      ],
-      "availability_delay_calendar_days": 180,
-      "maximum_age_after_availability_calendar_days": 550,
-      "first_available_session": "2007-01-02",
-      "last_available_session": "2025-09-30",
-      "missing_session_values": {
-        "gdp_usd": 0
-      }
-    },
-    "fundamentals": {
-      "status": "aligned",
-      "file": "fpt_fundamentals_quarterly.csv",
-      "raw_rows": 52,
-      "selected_columns": [
-        "fpt_net_revenue_vnd",
-        "fpt_gross_profit_vnd",
-        "fpt_ebit_vnd",
-        "fpt_parent_net_profit_vnd"
-      ],
-      "availability_delay_calendar_days": 45,
-      "maximum_age_after_availability_calendar_days": 150,
-      "first_available_session": "2007-05-15",
-      "last_available_session": "2025-09-30",
-      "missing_session_values": {
-        "fpt_net_revenue_vnd": 1407,
-        "fpt_gross_profit_vnd": 1407,
-        "fpt_ebit_vnd": 1407,
-        "fpt_parent_net_profit_vnd": 1407
-      }
+    "wdi": {
+      "file": "wdi_annual_vintages.csv",
+      "provider": "World Bank WDI Archives, source 57",
+      "availability": "First day following the archived vintage month",
+      "maximum_age_calendar_days": 550,
+      "used_archive_months": 97,
+      "first_archive_month": "201204",
+      "last_archive_month": "202507"
     }
   },
   "input_snapshots": {
-    "fpt_fundamentals_quarterly.csv": {
-      "sha256": "fed368fa1c6369184a74f84ac36cfb3cade9c63794a349b17b176621ae056f76",
-      "bytes": 3535
-    },
     "gold_xauusd_study.csv": {
       "sha256": "a578a861e074b1b038b3cb6913bcada59b6070ba4e2bbe8790b58a60ef6f33f5",
       "bytes": 90976
@@ -131,14 +82,6 @@
       "sha256": "d82290ae103bcb25c1590f89ce7ccf6e52b312a206585317c2a957062a2b14ca",
       "bytes": 92985
     },
-    "vietnam_cpi_annual.csv": {
-      "sha256": "3e2c8abf1a7b13a6bb8ed1934eda989126692da1f8ae32a8ed4ccb6fa2d36b57",
-      "bytes": 971
-    },
-    "vietnam_gdp_annual.csv": {
-      "sha256": "00a2178a31631d22d4a17e8fe1e35d51a6029522d76bf90d9d12db5c151bc129",
-      "bytes": 1191
-    },
     "vnindex_close_corrections.csv": {
       "sha256": "ed5ad857ef8eb1c4d8d1c4365384abca4856457c1c2378e12893c1a99ee2327f",
       "bytes": 8983
@@ -150,8 +93,16 @@
     "vnindex_source.csv": {
       "sha256": "cc348bdcf888c947cf9929c14a58c719553662ff6ae875fc7a0ec9127e1e8d18",
       "bytes": 224886
+    },
+    "wdi_annual_vintages.csv": {
+      "sha256": "73e35a377c7d6ac4129b64d8c3c28c26857f7ecc237d3d8136cc2ed2b4d973cb",
+      "bytes": 6025
+    },
+    "wdi_annual_vintages_lineage.json": {
+      "sha256": "d1e1ae18777f0699dead466eee4fde8d3c3b461b47198709d73b161e15bb460d",
+      "bytes": 6491
     }
   },
-  "study_start": "2013-01-01",
+  "study_context_start": "2013-05-15",
   "output_file": "data/processed/fpt_multisource_features.csv"
 }

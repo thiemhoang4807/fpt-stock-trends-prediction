@@ -11,6 +11,7 @@ from sklearn.model_selection import TimeSeriesSplit
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from xgboost import XGBRegressor
+from fetch_data import _sha256
 from metrics import evaluate_returns, restore_price
 from prepare import (
     build_experiment_table,
@@ -149,9 +150,9 @@ def _main_pairs(cv_scores):
     """Select the shared GRU window using only its price-only CV scores."""
     gru = min(("gru_20", "gru_60"), key=cv_scores.__getitem__)
     return {
-        "ridge": ("ridge", "ridge_financial"),
-        "xgboost": ("xgboost_price", "xgboost_financial"),
-        "gru": (gru, "gru_financial"),
+        "ridge": ("ridge", "ridge_market_macro"),
+        "xgboost": ("xgboost_price", "xgboost_market_macro"),
+        "gru": (gru, "gru_market_macro"),
         "arima": ("arima", "sarimax"),
     }
 
@@ -173,18 +174,18 @@ def _branch_rows(metrics, pairs):
     )
     by_config = metrics.set_index("config_id")
     rows = []
-    for family, (price_id, financial_id) in pairs.items():
+    for family, (price_id, market_macro_id) in pairs.items():
         price = by_config.loc[price_id]
-        financial = by_config.loc[financial_id]
+        market_macro = by_config.loc[market_macro_id]
         row = dict(
             comparison_family=family,
             config_id_price=price_id,
-            config_id_financial=financial_id,
+            config_id_market_macro=market_macro_id,
         )
         for key in measures:
             row[f"{key}_price"] = price[key]
-            row[f"{key}_financial"] = financial[key]
-        row["mae_delta_vnd"] = 1000 * (financial.mae - price.mae)
+            row[f"{key}_market_macro"] = market_macro[key]
+        row["mae_delta_vnd"] = 1000 * (market_macro.mae - price.mae)
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -235,6 +236,7 @@ def run_training(
     for path in [figures_dir, reports_dir, models_dir / "evaluation", processed_dir]:
         path.mkdir(parents=True, exist_ok=True)
     base, common, _ = build_experiment_table(input_path, supplemental_path)
+    price_snapshot_sha256 = _sha256(input_path)
     context = common.attrs["sequence_context"]
     common.attrs = {}
     base.to_csv(processed_dir / "fpt_next_session_features.csv", index=False)
@@ -266,14 +268,14 @@ def run_training(
     price_scores = pd.DataFrame(summaries).set_index("config_id").cv_mae_mean
     branch_pairs = _main_pairs(price_scores)
     paired_sources = {
-        financial_id: price_id
-        for price_id, financial_id in branch_pairs.values()
+        market_macro_id: price_id
+        for price_id, market_macro_id in branch_pairs.values()
     }
-    paired_sources["xgboost_macro"] = "xgboost_price"
+    paired_sources["xgboost_market_only"] = "xgboost_price"
     for config_id, source_id in paired_sources.items():
         spec = selected_specs[source_id].copy()
         name = catalog[source_id][0]
-        level = "macro_38" if config_id == "xgboost_macro" else "financial_42"
+        level = "market_36" if config_id == "xgboost_market_only" else "macro_38"
         if config_id == "sarimax":
             name = "SARIMAX"
             spec["kind"] = "SARIMAX"
@@ -295,13 +297,13 @@ def run_training(
     cv = pd.DataFrame(summaries)
     main_ids, selected_id = select_main_ids(cv)
     labels = {
-        "xgboost_macro": ("xgboost", "appendix"),
+        "xgboost_market_only": ("xgboost", "appendix"),
         "gru_20": ("gru", "appendix"),
         "gru_60": ("gru", "appendix"),
     }
-    for family, (price_id, financial_id) in branch_pairs.items():
+    for family, (price_id, market_macro_id) in branch_pairs.items():
         labels[price_id] = (family, "price_only")
-        labels[financial_id] = (family, "macro_fundamental")
+        labels[market_macro_id] = (family, "market_macro")
     # All choices are now locked, before the first final Test prediction.
     plan = dict(
         main_ids=main_ids,
@@ -312,8 +314,9 @@ def run_training(
         fixed_settings_from=paired_sources,
         comparison="same target dates, folds and price-only CV-selected settings in each matched pair",
         boundaries=boundaries,
+        price_snapshot_sha256=price_snapshot_sha256,
         ablation="XGBoost settings chosen on price_32 then fixed for all three levels",
-        statistical_comparison="same non-seasonal order selected by ARIMA Train CV and an intercept; SARIMAX adds ten exogenous variables",
+        statistical_comparison="same non-seasonal order selected by ARIMA Train CV and an intercept; SARIMAX adds six market and macroeconomic variables",
         historical_test_note="Dates were observed in earlier designs; this is a retrospective redesign, not a new untouched holdout.",
     )
     (reports_dir / "experiment_plan.json").write_text(
@@ -338,6 +341,7 @@ def run_training(
             branch=branch,
             fit_scope="Train only; frozen parameters during Test",
             trained_through_target_date=boundaries["train_target_date_end"],
+            price_snapshot_sha256=price_snapshot_sha256,
         )
         path = models_dir / "evaluation" / f"{config_id}.joblib"
         joblib.dump(artifact, path)
@@ -401,7 +405,7 @@ def run_training(
         reports_dir / "branch_comparison.csv", index=False
     )
     experiments = {
-        "ablation": ["xgboost_price", "xgboost_macro", "xgboost_financial"],
+        "ablation": ["xgboost_price", "xgboost_market_only", "xgboost_market_macro"],
         "statistical_extension": ["arima", "sarimax"],
         "lookback": ["gru_20", "gru_60"],
     }
@@ -428,6 +432,7 @@ def run_training(
         branch=labels[selected_id][1],
         fit_scope="All labeled rows; refit after frozen evaluation",
         trained_through_target_date=boundaries["test_target_date_end"],
+        price_snapshot_sha256=price_snapshot_sha256,
     )
     joblib.dump(artifact, models_dir / "best_regressor.joblib")
     summary = dict(

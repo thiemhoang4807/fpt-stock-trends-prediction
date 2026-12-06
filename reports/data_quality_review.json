@@ -219,102 +219,32 @@
       "missing_runs": []
     },
     "cpi_annual_inflation_pct": {
-      "first_valid_session": "2007-01-02",
+      "first_valid_session": "2012-05-02",
       "last_valid_session": "2025-09-30",
-      "missing_rows": 0,
-      "missing_pct": 0.0,
+      "missing_rows": 1320,
+      "missing_pct": 28.271578496466056,
       "internal_missing_rows": 0,
-      "missing_runs": []
+      "missing_runs": [
+        {
+          "first_session": "2007-01-02",
+          "last_session": "2012-04-27",
+          "rows": 1320,
+          "position": "leading"
+        }
+      ]
     },
     "gdp_usd": {
-      "first_valid_session": "2007-01-02",
+      "first_valid_session": "2012-05-02",
       "last_valid_session": "2025-09-30",
-      "missing_rows": 0,
-      "missing_pct": 0.0,
+      "missing_rows": 1320,
+      "missing_pct": 28.271578496466056,
       "internal_missing_rows": 0,
-      "missing_runs": []
-    },
-    "fpt_net_revenue_vnd": {
-      "first_valid_session": "2007-05-15",
-      "last_valid_session": "2025-09-30",
-      "missing_rows": 1407,
-      "missing_pct": 30.13493253373313,
-      "internal_missing_rows": 1322,
       "missing_runs": [
         {
           "first_session": "2007-01-02",
-          "last_session": "2007-05-14",
-          "rows": 85,
+          "last_session": "2012-04-27",
+          "rows": 1320,
           "position": "leading"
-        },
-        {
-          "first_session": "2008-01-14",
-          "last_session": "2013-05-14",
-          "rows": 1322,
-          "position": "internal"
-        }
-      ]
-    },
-    "fpt_gross_profit_vnd": {
-      "first_valid_session": "2007-05-15",
-      "last_valid_session": "2025-09-30",
-      "missing_rows": 1407,
-      "missing_pct": 30.13493253373313,
-      "internal_missing_rows": 1322,
-      "missing_runs": [
-        {
-          "first_session": "2007-01-02",
-          "last_session": "2007-05-14",
-          "rows": 85,
-          "position": "leading"
-        },
-        {
-          "first_session": "2008-01-14",
-          "last_session": "2013-05-14",
-          "rows": 1322,
-          "position": "internal"
-        }
-      ]
-    },
-    "fpt_ebit_vnd": {
-      "first_valid_session": "2007-05-15",
-      "last_valid_session": "2025-09-30",
-      "missing_rows": 1407,
-      "missing_pct": 30.13493253373313,
-      "internal_missing_rows": 1322,
-      "missing_runs": [
-        {
-          "first_session": "2007-01-02",
-          "last_session": "2007-05-14",
-          "rows": 85,
-          "position": "leading"
-        },
-        {
-          "first_session": "2008-01-14",
-          "last_session": "2013-05-14",
-          "rows": 1322,
-          "position": "internal"
-        }
-      ]
-    },
-    "fpt_parent_net_profit_vnd": {
-      "first_valid_session": "2007-05-15",
-      "last_valid_session": "2025-09-30",
-      "missing_rows": 1407,
-      "missing_pct": 30.13493253373313,
-      "internal_missing_rows": 1322,
-      "missing_runs": [
-        {
-          "first_session": "2007-01-02",
-          "last_session": "2007-05-14",
-          "rows": 85,
-          "position": "leading"
-        },
-        {
-          "first_session": "2008-01-14",
-          "last_session": "2013-05-14",
-          "rows": 1322,
-          "position": "internal"
         }
       ]
     }
@@ -357,8 +287,14 @@
       "rows_residual_over_1_vnd": 0
     }
   },
-  "cpi_reference_period_status": "World Bank WDI annual inflation, 2005–2024; actual publication dates are not in the export.",
-  "publication_date_status": "Quarter-end+45 and CPI/GDP year-end+180 are assumptions. Historical revision vintages have not been verified.",
+  "wdi_model_input": {
+    "archive_vintages": 97,
+    "first_archive_month": "201204",
+    "last_archive_month": "202507",
+    "availability_rule": "First day after archive month, using the archived values from that vintage"
+  },
+  "publication_date_status": "Daily market data uses a one-day calendar delay. The latest-release annual snapshots and the quarterly financial archive are retained for audit only.",
+  "hash_encoding": "SHA-256 after normalizing CSV line endings to LF",
   "source_file_sha256": {
     "data/raw/fpt/fpt_historical_price.csv": "3839e982af4f088da5d8a5e08878124838583d7b65e5bf9eac280c1bddcdc1a6",
     "data/raw/supplemental/vnindex_source.csv": "cc348bdcf888c947cf9929c14a58c719553662ff6ae875fc7a0ec9127e1e8d18",
@@ -367,7 +303,8 @@
     "data/raw/supplemental/vietnam_cpi_annual.csv": "3e2c8abf1a7b13a6bb8ed1934eda989126692da1f8ae32a8ed4ccb6fa2d36b57",
     "data/raw/supplemental/vietnam_gdp_annual.csv": "00a2178a31631d22d4a17e8fe1e35d51a6029522d76bf90d9d12db5c151bc129",
     "data/raw/supplemental/fpt_fundamentals_quarterly.csv": "fed368fa1c6369184a74f84ac36cfb3cade9c63794a349b17b176621ae056f76",
-    "data/processed/fpt_multisource_features.csv": "9b43734d2641c1f815da8560899bce863d4c116cd45025b1915292325650c207",
+    "data/processed/fpt_multisource_features.csv": "053c540e44c8d340db18d673f356e927272e5ad220692318653aa57242088cb4",
+    "data/raw/supplemental/wdi_annual_vintages.csv": "73e35a377c7d6ac4129b64d8c3c28c26857f7ecc237d3d8136cc2ed2b4d973cb",
     "data/raw/supplemental/fpt_income_statement_source.csv": "06f3062ebe1e094b4c6ad8f83b24df2abee89b5185a7c490e35ee61526b5870b"
   }
 }

@@ -1,8 +1,12 @@
 {
   "as_of_session": "2025-09-30",
-  "prediction_target": "next observed trading session",
+  "target_session": "2025-10-01",
+  "target_calendar": "verified_snapshot_calendar",
+  "prediction_target": "next scheduled HOSE trading session",
   "price_unit": "thousand VND per share",
+  "price_basis": "adjusted-thousand-vnd",
   "model": "ARIMA",
+  "trained_through_target_date": "2025-09-30",
   "feature_level": "price_32",
   "current_close": 82.54,
   "predicted_next_log_return": 0.0007190425611687198,

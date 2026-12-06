@@ -1,6 +1,6 @@
 {
   "research_cutoff": "2025-09-30",
-  "collection_mode": "Frozen vendor observations and user-supplied XAU/USD export with documented modeled availability dates.",
+  "collection_mode": "Frozen OHLCV and market snapshots, plus archived monthly WDI releases. The market observations use a one-day calendar delay.",
   "sources": [
     {
       "id": "fpt_ohlcv",
@@ -9,7 +9,8 @@
       "url": "https://vnstocks.com/docs/vnstock/thi-truong-market",
       "price_unit": "thousand VND per share",
       "volume_unit": "shares",
-      "adjustment": "Provider historical basis; an earlier archive alignment applied factor 0.8875 to OHLC, not volume. This is not an unadjusted historical-vintage archive."
+      "adjustment": "Provider historical basis; an earlier archive alignment applied factor 0.8875 to OHLC, not volume. This is not an unadjusted historical-vintage archive.",
+      "price_basis": "adjusted-thousand-vnd"
     },
     {
       "id": "usd_vnd",
@@ -34,22 +35,25 @@
     },
     {
       "id": "cpi",
-      "provider": "World Bank World Development Indicators (IMF IFS)",
-      "file": "raw/supplemental/vietnam_cpi_annual.csv",
+      "provider": "World Bank World Development Indicators Archives (source 57)",
+      "file": "raw/supplemental/wdi_annual_vintages.csv",
       "url": "https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG?locations=VN",
       "indicator": "FP.CPI.TOTL.ZG",
-      "range": "2005–2024",
+      "range": "97 archived vintages, 201204–202507",
       "unit": "annual inflation percent",
-      "availability_rule": "year-end plus 180 calendar days (assumption)"
+      "availability_rule": "First calendar day after the archive month. Use the latest non-null completed reference year in each vintage.",
+      "archive_url": "https://datatopics.worldbank.org/world-development-indicators/wdi-archives.html"
     },
     {
       "id": "gdp",
-      "provider": "World Bank World Development Indicators",
-      "file": "raw/supplemental/vietnam_gdp_annual.csv",
+      "provider": "World Bank World Development Indicators Archives (source 57)",
+      "file": "raw/supplemental/wdi_annual_vintages.csv",
       "url": "https://data.worldbank.org/indicator/NY.GDP.MKTP.CD?locations=VN",
       "unit": "current USD, annual GDP level",
-      "availability_rule": "year-end plus 180 calendar days; assumed rather than an observed historical release vintage",
-      "range": "2005–2024"
+      "availability_rule": "First calendar day after the archive month. Use the latest non-null completed reference year in each vintage.",
+      "range": "97 archived vintages, 201204–202507",
+      "indicator": "NY.GDP.MKTP.CD",
+      "archive_url": "https://datatopics.worldbank.org/world-development-indicators/wdi-archives.html"
     },
     {
       "id": "fpt_quarterly_statements",
@@ -58,8 +62,9 @@
       "url": "https://fpt.com/en/ir/information-disclosures",
       "unit": "VND per reported quarter",
       "ebit_definition": "pretax profit plus absolute interest expense",
-      "availability_rule": "quarter-end plus 45 calendar days, assumed; source statements may have been restated",
-      "model_periods": "2013Q1–2025Q2"
+      "availability_rule": "Full publication dates and contemporaneous revisions require verification.",
+      "archive_periods": "50 consecutive quarters from 2013Q1–2025Q2, plus two quarters in 2007",
+      "usage": "Source audit only. Excluded from current model inputs."
     },
     {
       "id": "vnindex",
@@ -76,5 +81,7 @@
     }
   ],
   "study_start": "2013-01-01",
-  "lineage": "raw/supplemental/study_2013_lineage.json"
+  "lineage": "raw/supplemental/study_2013_lineage.json",
+  "study_context_start": "2013-05-15",
+  "wdi_lineage": "raw/supplemental/wdi_annual_vintages_lineage.json"
 }
