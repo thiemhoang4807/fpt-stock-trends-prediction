@@ -1,6 +1,6 @@
 # Dự báo giá đóng cửa FPT ở phiên kế tiếp
 
-Đồ án môn CS114 của nhóm Lê Vũ Thiêm Hoàng (25520584), Nguyễn Tấn Dũng (25520367) và Lưu Hoàng Minh Duy (25520424).
+Đồ án môn CS114 - Machine Learning của nhóm Lê Vũ Thiêm Hoàng (25520584), Nguyễn Tấn Dũng (25520367) và Lưu Hoàng Minh Duy (25520424).
 
 ## Kết quả chính
 
